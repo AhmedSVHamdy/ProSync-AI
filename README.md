@@ -1,6 +1,6 @@
-# 🚀 ProSync — Multi-Tenant SaaS Project Management Platform
+# 🚀 ProSync AI — AI-Powered Multi-Tenant SaaS Project Management Platform
 
-**ProSync** is a production-grade, multi-tenant SaaS backend for team and project management — built from the ground up to demonstrate enterprise-level backend engineering: strict tenant data isolation, event-driven real-time updates, AI-assisted workflows, and full third-party integrations (GitHub Webhooks, Redis, Hangfire).
+**ProSync AI** is a production-grade, multi-tenant SaaS backend for team and project management — built from the ground up to demonstrate enterprise-level backend engineering: strict tenant data isolation, event-driven real-time updates, AI-assisted workflows, and full third-party integrations (GitHub Webhooks, Redis, Hangfire).
 
 Unlike a typical CRUD portfolio project, ProSync was engineered around one central constraint from day one: **hundreds of companies share the same database and the same tables — and it must be provably impossible for one company to see another's data.**
 
@@ -17,6 +17,9 @@ Unlike a typical CRUD portfolio project, ProSync was engineered around one centr
 - [Multi-Tenancy & Security Deep-Dive](#-multi-tenancy--security-deep-dive)
 - [Entity-Relationship Diagram](#-entity-relationship-diagram)
 - [Use Case Diagram](#-use-case-diagram)
+- [Observability](#-observability)
+- [Performance](#-performance-before-and-after-pagination)
+- [Rate Limiting](#-rate-limiting)
 - [Testing Strategy](#-testing-strategy)
 - [Containerization](#-containerization)
 - [API Overview](#-api-overview)
@@ -122,11 +125,14 @@ flowchart TB
 | **Authentication** | Custom JWT, Refresh Token Rotation, Google OAuth2, OTP (Email) |
 | **Validation** | FluentValidation |
 | **Mapping** | AutoMapper |
-| **AI Integration** | Google Gemini API (task breakdown & smart assignment) |
+| **AI Integration** | Google Gemini API (task breakdown, sprint planning & smart assignment) |
 | **External Integration** | GitHub Webhooks (HMAC-SHA256 verified) |
 | **Email** | MailKit / SMTP |
 | **Testing** | xUnit, Moq, FluentAssertions, **Testcontainers** (real SQL Server in Docker) |
 | **Containerization** | Docker, Docker Compose, Multi-stage Dockerfile |
+| Observability | Serilog, Seq, OpenTelemetry, Jaeger, Prometheus, Grafana, Health Checks |
+| Load Testing | k6 |
+| Rate Limiting | ASP.NET Core Rate Limiter |
 | **API Docs** | Swagger / OpenAPI with JWT Bearer auth support |
 
 ---
@@ -188,12 +194,35 @@ Full CQRS implementation via MediatR — every write is a `Command`, every read 
 - **Review comments requesting changes** → assignee notified with the reviewer's actual comment text, task stays in `Review`
 - Task-to-PR linking is resolved by exact URL match — with a matching database query index
 
-### 10. AI-Assisted Task Breakdown (Google Gemini)
-- A manager submits a plain-language feature description + a list of team member IDs
-- The backend resolves those IDs into real names and specialties (**the AI never receives raw IDs — only human-readable, tenant-verified names**, preventing prompt injection via unverified data)
-- Gemini returns a structured JSON breakdown: task titles, descriptions, priorities, and a suggested assignee per task
-- **Human-in-the-loop design:** implemented as a `/preview` (AI suggestion only, nothing persisted) → `/confirm` (manager reviews/edits, then commits) two-step flow — the AI proposes, a human disposes
-- Every AI-suggested assignee name is validated against the actual tenant's team list before being trusted — the AI's raw output is never inserted directly into the database
+### 10. AI-Assisted Task Planning (Google Gemini)
+
+A manager describes a feature or project idea in plain language and picks the team members who will work on it. The system turns that into assigned tasks organised into sprints.
+
+```mermaid
+flowchart LR
+    A[Manager: description + team] --> B[Load names and specialties<br/>from the same tenant]
+    B --> C[Gemini: tasks grouped into sprints,<br/>with priority and suggested assignee]
+    C --> D{Review first?}
+    D -- Yes --> E[Preview<br/>nothing is saved]
+    E --> F[Manager edits and confirms]
+    D -- No --> G[Direct breakdown]
+    F --> H[Sprints and tasks saved]
+    G --> H
+    H --> I[In-app notification +<br/>email via Hangfire]
+```
+
+**Two ways to use it**
+
+| Flow | Endpoint | Behaviour |
+|---|---|---|
+| Review first | `POST /api/ai-tasks/breakdown/preview` then `/confirm` | The AI proposes, the manager edits title, description, priority, assignee or sprint, then confirms |
+| Direct | `POST /api/tasks/breakdown` | Sprints and tasks are created and assigned in one step |
+
+**Guardrails**
+
+- Only members of the manager's own tenant are loaded, and Gemini receives their names and specialties rather than database IDs
+- A suggested name is matched against that team list before it is used. In the direct flow, an unmatched task falls back to the manager
+- Each assignee is notified, and the email is sent by a Hangfire background job so the request does not wait on SMTP (respecting the user's notification settings)
 
 ### 11. Automatic Audit Trail
 - An EF Core `SaveChangesInterceptor` transparently logs every `Create` / `Update` / `Delete` on every tenant-scoped entity — no manual logging code required in any handler
@@ -319,14 +348,64 @@ flowchart LR
 
 ---
 
+## 📊 Observability
+
+| Concern | Tooling | Where |
+|---|---|---|
+| Structured logs | Serilog → Console + Seq, enriched with `TenantId` and `UserId` | http://localhost:5341 |
+| Distributed tracing | OpenTelemetry → Jaeger (ASP.NET Core, HttpClient, SQL, EF Core) | http://localhost:16686 |
+| Metrics | OpenTelemetry Prometheus exporter at `/metrics`, scraped every 5s | http://localhost:9090 |
+| Dashboards | Grafana (add Prometheus as a data source: `http://prometheus:9090`) | http://localhost:3000 |
+| Health checks | SQL Server and Redis | http://localhost:8080/health |
+
+MediatR pipeline behaviors log every request by name (never its payload, which may contain passwords or tokens) and raise a warning for any request slower than 500 ms.
+
+## ⚡ Performance: Before and After Pagination
+
+k6 stress testing showed that the projects list endpoint returned every row on each call. Adding pagination produced the following results (local Docker Compose environment):
+
+| Metric | Before | After |
+|---|---|---|
+| Read latency (p95) | 1.21 s | 130 ms |
+| Throughput | 164 req/s | ~1,100 req/s |
+| Data received per run | 27 GB | 340 MB |
+| Failed requests (after) | — | 0% |
+
+A spike test up to 200 virtual users also completed with 0% errors.
+
+**Before pagination**
+
+![Grafana before pagination](docs/images/before-pagination.png)
+
+**After pagination**
+
+![Grafana after pagination](docs/images/after-pagination.png)
+
+Load test scripts are in [`loadtests/`](loadtests): `smoke.js`, `load.js`, `stress.js`, `spike.js`.
+
+```bash
+k6 run loadtests/stress.js
+```
+
+## 🚦 Rate Limiting
+
+Requests over the limit receive `HTTP 429`.
+
+| Policy | Limit | Partitioned by | Applied to |
+|---|---|---|---|
+| `auth` | 5 / minute | IP address | Auth, Admin |
+| `api` | 100 / minute (sliding window) | Tenant (IP if anonymous) | Tasks, Sprints, Invitations |
+| `ai` | 5 / minute | Tenant | AI preview and confirm |
+
 ## ✅ Testing Strategy
 
-Testing is split deliberately into two tiers with different goals:
+Testing is split deliberately into three tiers with different goals:
 
 | Type | Tool | What It Proves |
 |---|---|---|
 | **Unit Tests** | xUnit + Moq + FluentAssertions | Business logic correctness in isolation — every dependency mocked. Covers Auth, Invitations, Admin, Task business rules, GitHub webhook event handling, and Redis caching logic (cache-hit vs. cache-miss vs. invalidation). |
 | **Integration Tests** | Testcontainers.MsSql | The system works against a **real** database — real Migrations applied, real SQL generated, real Query Filters enforced. Currently proves Multi-Tenancy isolation end-to-end. |
+| **Architecture Tests** | NetArchTest | Dependency rules between layers: Domain stays free of Application, Infrastructure, WebApi and EF Core. |
 
 **60+ tests** covering: registration/login edge cases, OTP flows, refresh token rotation, admin authorization boundaries, sprint-closed business rule enforcement, task reassignment tenant checks, GitHub merge/reject/review-comment paths, and Redis cache-aside behavior.
 
@@ -350,7 +429,7 @@ Testing is split deliberately into two tiers with different goals:
 | **Subscription** | Get, Upgrade Plan |
 | **Projects** | Create, Update, Archive, Get, List |
 | **Sprints** | Create, Close (with stats) |
-| **Tasks** | Create, Update Status, Attach PR, Reassign, AI Breakdown (Preview/Confirm) |
+| **Tasks** | Create, Update Status, Attach PR, Reassign, AI Breakdown with sprint planning (Preview/Confirm) |
 | **Notifications** | Get Unread, Mark as Read |
 | **User Settings** | Get/Update, Update Specialty |
 | **Webhooks** | GitHub (Pull Request + Review events) |
@@ -362,18 +441,46 @@ Full interactive documentation available via Swagger UI (`/swagger`) with built-
 
 ## 🚀 Getting Started
 
-### Prerequisites
+### Option A: Full stack with Docker Compose
+
+```bash
+git clone https://github.com/AhmedSVHamdy/ProSync-AI.git
+cd ProSync-AI
+```
+
+Create a `.env` file in the root folder:
+
+```env
+SA_PASSWORD=Your_Strong_Password1
+JWT_SECRET=your-long-random-secret-at-least-32-characters
+JWT_ISSUER=ProSync
+JWT_AUDIENCE=ProSyncClient
+GOOGLE_CLIENT_ID=your-google-client-id
+GITHUB_WEBHOOK_SECRET=your-webhook-secret
+GEMINI_API_KEY=your-gemini-api-key
+EMAIL_PASSWORD=your-app-password
+```
+
+```bash
+docker compose up -d --build
+```
+
+The API runs on http://localhost:8080 (Swagger at `/swagger`) and applies database migrations on startup. To send real emails, set `EmailSettings__SenderEmail` in `docker-compose.yml`.
+
+### Option B: Run the API locally
+
+**Prerequisites**
 - .NET 10 SDK
 - SQL Server (local or containerized)
 - Docker Desktop (for Redis + Testcontainers)
 - A Gemini API key ([aistudio.google.com](https://aistudio.google.com))
 
-### Setup
+**Setup**
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/AhmedSVHamdy/ProSync.git
-cd ProSync
+git clone https://github.com/AhmedSVHamdy/ProSync-AI.git
+cd ProSync-AI
 
 # 2. Start Redis
 docker run -d -p 6379:6379 --name prosync-redis redis
@@ -400,7 +507,7 @@ Swagger UI will be available at `https://localhost:{port}/swagger`.
 ## 📁 Project Structure
 
 ```
-ProSync/
+ProSync-AI/
 ├── Core/                          # Domain + Application layers
 │   ├── Domain/
 │   │   ├── Entities/               # Tenant, User, Project, Sprint, TaskItem...
@@ -419,6 +526,8 @@ ProSync/
 │   ├── Configurations/              # EF Core entity configs
 │   ├── Repositories/
 │   └── Interceptors/                # AuditLogInterceptor
+├── loadtests/                     # k6 scripts
+├── observability/                 # Prometheus config
 ├── WebApi/
 │   ├── Controllers/
 │   ├── Hubs/                        # SignalR KanbanHub
@@ -436,14 +545,12 @@ ProSync/
 
 ## 🗺️ Roadmap / Known Gaps
 
-Documented transparently — a working list, not a finished claim:
+Documented transparently: a working list, not a finished claim.
 
-- [ ] Unit test coverage for Sprint close statistics and additional GitHub webhook edge cases
-- [ ] Rate limiting per tenant (planned, not yet implemented)
-- [ ] Docker Compose bundling the full stack (API + SQL Server + Redis) for one-command local spin-up
-- [ ] Real payment gateway integration for subscription billing (currently plan changes are admin-triggered, not payment-gated)
-
----
+- Notify the manager when a developer submits a Pull Request
+- Enable rate limiting on the Projects endpoints
+- Unit test coverage for Sprint close statistics and additional GitHub webhook edge cases
+- Real payment gateway integration for subscription billing (plan changes are currently admin-triggered)
 
 ## 👨‍💻 Author
 
