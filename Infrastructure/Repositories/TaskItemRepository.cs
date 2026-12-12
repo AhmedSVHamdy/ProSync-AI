@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using TaskStatus = Domain.Tasks.TaskStatus;
 
 namespace Infrastructure.Repositories
 {
@@ -57,5 +58,22 @@ namespace Infrastructure.Repositories
          .Where(t => t.ProjectId == projectId)
          .OrderBy(t => t.Id)
          .ToPagedAsync(page, pageSize, ct);
+
+
+        public async Task<List<TaskItem>> GetOverdueUnremindedTasksAsync(DateTime nowUtc, CancellationToken ct = default)
+    => await _dbSet
+        .IgnoreQueryFilters()                     // الـ Job مفيهوش مستخدم، فنتخطى فلتر الـ Tenant
+        .AsNoTracking()                           // قراءة بس
+        .Where(t => t.DueDate != null             // مهمة ليها موعد
+                 && t.DueDate < nowUtc            // الموعد عدّى
+                 && t.Status != TaskStatus.Done   // لسه ما خلصتش
+                 && t.DueReminderSentAt == null)  // التذكير ما اتبعتش قبل كده
+        .ToListAsync(ct);
+
+        public async Task MarkDueReminderSentAsync(Guid taskId, DateTime sentAtUtc)
+            => await _dbSet
+                .IgnoreQueryFilters()
+                .Where(t => t.Id == taskId)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.DueReminderSentAt, sentAtUtc));   // تحديث مباشر من غير تتبع
     }
 }

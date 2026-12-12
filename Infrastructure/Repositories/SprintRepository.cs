@@ -18,6 +18,7 @@ namespace Infrastructure.Repositories
     => _context.Sprints.AsNoTracking()
         .Where(s => s.ProjectId == projectId)
         .OrderBy(s => s.Id)
+        .OrderBy(s => s.StartDate)
         .ToPagedAsync(page, pageSize, ct);
     }
 }

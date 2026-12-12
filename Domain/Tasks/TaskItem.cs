@@ -18,6 +18,9 @@ namespace Domain.Tasks
         public TaskPriority Priority { get; set; }
         public DateTime LastActivityAt { get; set; }
         public DateTime CreatedAt { get; set; }
+        public double? EstimatedHours { get; set; }       // تقدير الـ AI بالساعات
+        public DateTime? DueDate { get; set; }            // بيتحسب في الكود مش من الـ AI
+        public DateTime? DueReminderSentAt { get; set; }  // عشان الـ Notification تتبعت مرة واحدة بس
 
         public Guid ProjectId { get; set; }
         public Project Project { get; set; } = null!;

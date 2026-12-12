@@ -1,14 +1,9 @@
 ﻿using Application.Features.Sprints.Queries.GetSprints;
-using Application.Features.Tasks.Commands.BreakdownProjectTasks;
+//using Application.Features.Tasks.Commands.BreakdownProjectTasks;
 using Application.Features.Tasks.Commands.CreateTaskItem;
 using Application.Features.Tasks.Commands.ReassignTask;
 using Application.Features.Tasks.Commands.UpdateTaskStatus;
 using Application.Features.Tasks.Queries.GetTasks;
-
-
-
-
-//using Core.Application.Features.Projects.Queries.GetTasks;
 using Core.Domain.Features.Projects.Commands.Create_PullRequest;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -95,15 +90,15 @@ namespace WebApi.Controllers
         /// </summary>
         /// <param name="command">Details for breaking down the project into tasks.</param>
         /// <returns>Returns the result of the breakdown operation.</returns>
-        [HttpPost("breakdown")]
-        [Authorize(Roles = "Owner,Admin")]
-        public async Task<IActionResult> BreakdownProjectTasks([FromBody] BreakdownProjectTasksCommand command)
-        {
-            command.TenantId = GetCurrentTenantId();
-            command.RequestedByUserId = GetCurrentUserId();
-            var result = await _mediator.Send(command);
-            return Ok(result);
-        }
+        //[HttpPost("breakdown")]
+        //[Authorize(Roles = "Owner,Admin")]
+        //public async Task<IActionResult> BreakdownProjectTasks([FromBody] BreakdownProjectTasksCommand command)
+        //{
+        //    command.TenantId = GetCurrentTenantId();
+        //    command.RequestedByUserId = GetCurrentUserId();
+        //    var result = await _mediator.Send(command);
+        //    return Ok(result);
+        //}
         /// <summary>
         /// Reassigns a task item to a new assignee.
         /// </summary>

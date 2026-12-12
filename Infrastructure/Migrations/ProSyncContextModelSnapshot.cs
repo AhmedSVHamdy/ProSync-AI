@@ -22,7 +22,7 @@ namespace Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Core.Domain.Entities.AuditLog", b =>
+            modelBuilder.Entity("Domain.Auditing.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -56,7 +56,41 @@ namespace Infrastructure.Migrations
                     b.ToTable("AuditLogs", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.Invitation", b =>
+            modelBuilder.Entity("Domain.Authentication.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsRevoked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RefreshTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Invitations.Invitation", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -109,7 +143,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("Invitations", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.Notification", b =>
+            modelBuilder.Entity("Domain.Notifications.Notification", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -167,7 +201,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("Notifications", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.Project", b =>
+            modelBuilder.Entity("Domain.Projects.Project", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -193,41 +227,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("Projects", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.RefreshToken", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("ExpiresAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool>("IsRevoked")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(false);
-
-                    b.Property<string>("TokenHash")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TokenHash");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("RefreshTokens", (string)null);
-                });
-
-            modelBuilder.Entity("Core.Domain.Entities.Sprint", b =>
+            modelBuilder.Entity("Domain.Sprints.Sprint", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -262,7 +262,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("Sprints", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.Subscription", b =>
+            modelBuilder.Entity("Domain.Subscriptions.Subscription", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -296,7 +296,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("Subscriptions", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.TaskItem", b =>
+            modelBuilder.Entity("Domain.Tasks.TaskItem", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -312,6 +312,15 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DueReminderSentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double?>("EstimatedHours")
+                        .HasColumnType("float");
 
                     b.Property<DateTime>("LastActivityAt")
                         .HasColumnType("datetime2");
@@ -358,7 +367,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("TaskItems", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.Tenant", b =>
+            modelBuilder.Entity("Domain.Tenants.Tenant", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -379,7 +388,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("Tenants", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.User", b =>
+            modelBuilder.Entity("Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -433,7 +442,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("users", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.UserSettings", b =>
+            modelBuilder.Entity("Domain.Users.UserSettings", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -465,20 +474,20 @@ namespace Infrastructure.Migrations
                     b.ToTable("UserSettings", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.AuditLog", b =>
+            modelBuilder.Entity("Domain.Auditing.AuditLog", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.TaskItem", "TaskItem")
+                    b.HasOne("Domain.Tasks.TaskItem", "TaskItem")
                         .WithMany()
                         .HasForeignKey("TaskItemId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("Core.Domain.Entities.Tenant", null)
+                    b.HasOne("Domain.Tenants.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Core.Domain.Entities.User", "User")
+                    b.HasOne("Domain.Users.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.NoAction);
@@ -488,15 +497,26 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.Invitation", b =>
+            modelBuilder.Entity("Domain.Authentication.RefreshToken", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.User", "InvitedBy")
+                    b.HasOne("Domain.Users.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Domain.Invitations.Invitation", b =>
+                {
+                    b.HasOne("Domain.Users.User", "InvitedBy")
                         .WithMany()
                         .HasForeignKey("InvitedByUserId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("Core.Domain.Entities.Tenant", null)
+                    b.HasOne("Domain.Tenants.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -505,20 +525,20 @@ namespace Infrastructure.Migrations
                     b.Navigation("InvitedBy");
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.Notification", b =>
+            modelBuilder.Entity("Domain.Notifications.Notification", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.TaskItem", "TaskItem")
+                    b.HasOne("Domain.Tasks.TaskItem", "TaskItem")
                         .WithMany()
                         .HasForeignKey("TaskItemId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("Core.Domain.Entities.Tenant", null)
+                    b.HasOne("Domain.Tenants.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Core.Domain.Entities.User", "User")
+                    b.HasOne("Domain.Users.User", "User")
                         .WithMany("Notifications")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.NoAction)
@@ -529,35 +549,24 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.Project", b =>
+            modelBuilder.Entity("Domain.Projects.Project", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.Tenant", null)
+                    b.HasOne("Domain.Tenants.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.RefreshToken", b =>
+            modelBuilder.Entity("Domain.Sprints.Sprint", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("Core.Domain.Entities.Sprint", b =>
-                {
-                    b.HasOne("Core.Domain.Entities.Project", "Project")
+                    b.HasOne("Domain.Projects.Project", "Project")
                         .WithMany()
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("Core.Domain.Entities.Tenant", null)
+                    b.HasOne("Domain.Tenants.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -566,35 +575,35 @@ namespace Infrastructure.Migrations
                     b.Navigation("Project");
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.Subscription", b =>
+            modelBuilder.Entity("Domain.Subscriptions.Subscription", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.Tenant", null)
+                    b.HasOne("Domain.Tenants.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.TaskItem", b =>
+            modelBuilder.Entity("Domain.Tasks.TaskItem", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.User", "Assignee")
+                    b.HasOne("Domain.Users.User", "Assignee")
                         .WithMany()
                         .HasForeignKey("AssigneeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Core.Domain.Entities.Project", "Project")
+                    b.HasOne("Domain.Projects.Project", "Project")
                         .WithMany()
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Core.Domain.Entities.Sprint", "Sprint")
+                    b.HasOne("Domain.Sprints.Sprint", "Sprint")
                         .WithMany()
                         .HasForeignKey("SprintId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Core.Domain.Entities.Tenant", null)
+                    b.HasOne("Domain.Tenants.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -607,9 +616,9 @@ namespace Infrastructure.Migrations
                     b.Navigation("Sprint");
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.User", b =>
+            modelBuilder.Entity("Domain.Users.User", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.Tenant", "Tenant")
+                    b.HasOne("Domain.Tenants.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -618,24 +627,24 @@ namespace Infrastructure.Migrations
                     b.Navigation("Tenant");
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.UserSettings", b =>
+            modelBuilder.Entity("Domain.Users.UserSettings", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.Tenant", null)
+                    b.HasOne("Domain.Tenants.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Core.Domain.Entities.User", "User")
+                    b.HasOne("Domain.Users.User", "User")
                         .WithOne("UserSettings")
-                        .HasForeignKey("Core.Domain.Entities.UserSettings", "UserId")
+                        .HasForeignKey("Domain.Users.UserSettings", "UserId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.User", b =>
+            modelBuilder.Entity("Domain.Users.User", b =>
                 {
                     b.Navigation("Notifications");
 

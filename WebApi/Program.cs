@@ -119,7 +119,7 @@ builder.Services.AddRateLimiter(options =>
 
         return RateLimitPartition.GetSlidingWindowLimiter(key, _ => new SlidingWindowRateLimiterOptions
         {
-            PermitLimit = 100,
+            PermitLimit = permit,
             Window = TimeSpan.FromMinutes(1),
             SegmentsPerWindow = 6,
             QueueLimit = 0
@@ -209,7 +209,6 @@ if (app.Environment.IsDevelopment())
 app.UseRequestLogging();
 app.UseExceptionHandlingMiddleware();
 app.UseHttpsRedirection();
-//app.UseSerilogRequestLogging();
 app.UseAuthentication();
 app.UseTenantResolutionMiddleware();
 app.UseLogContextEnrichment();
@@ -220,9 +219,11 @@ app.MapHub<KanbanHub>("/SignalR/kanban");
 app.MapHealthChecks("/health");
 app.UseHangfireDashboard("/hangfire");
 app.MapControllers();
-RecurringJob.AddOrUpdate<ISlaEscalationService>(
-    "sla-escalation-check",
-    service => service.CheckForOverdueCriticalTasksAsync(),
-    "0 */2 * * *");   // كل ساعتين
+// كل ساعة: يدوّر على المهام اللي عدّى موعدها ويبعت تذكير مرة واحدة
+// كل ساعة: يدوّر على المهام اللي عدّى موعدها ويبعت تذكير مرة واحدة بس
+RecurringJob.AddOrUpdate<IDueDateReminderService>(
+    "due-date-reminders",                     // اسم الـ Job في الـ Dashboard
+    service => service.SendOverdueRemindersAsync(),
+    "0 * * * *");                             // أول كل ساعة
 app.Run();
         

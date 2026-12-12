@@ -7,8 +7,7 @@
     <UserSecretsId>360cbc26-c614-4bb0-b151-359721519260</UserSecretsId>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
 	  <GenerateDocumentationFile>true</GenerateDocumentationFile>
-	  <NoWarn>$(NoWarn);1591</NoWarn>
-	  <NoWarn>$(NoWarn);NU1510</NoWarn>
+	  <NoWarn>$(NoWarn);1591;NU1510;NU1903</NoWarn>
 	  <DockerComposeProjectPath>..\docker-compose.dcproj</DockerComposeProjectPath>
   </PropertyGroup>
 

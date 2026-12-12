@@ -18,7 +18,7 @@ namespace WebApi.Controllers
     [ApiController]
     [Route("api/projects")]
     [Authorize]
-   // [EnableRateLimiting("api")]
+    [EnableRateLimiting("api")]
     public class ProjectsController : BaseApiController   // فاكر الـ Base بتاعة GetCurrentUserId؟
     {
         private readonly IMediator _mediator;

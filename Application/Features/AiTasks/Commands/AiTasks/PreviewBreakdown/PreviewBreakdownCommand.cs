@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 
 namespace Application.Features.AiTasks.Commands.AiTasks.PreviewBreakdown
 {
-    public class PreviewBreakdownCommand : IRequest<List<TaskBreakdownPreviewDto>>
+    public class PreviewBreakdownCommand : IRequest<ProjectPlanDto>
     {
         public Guid ProjectId { get; set; }
         public string Description { get; set; } = string.Empty;

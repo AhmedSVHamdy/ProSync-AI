@@ -97,6 +97,8 @@ namespace Infrastructure
             services.AddScoped<ISlaEscalationService, SlaEscalationService>();
             services.AddScoped<IGitHubWebhookService, GitHubWebhookService>();
             services.AddScoped<IBackgroundJobService, HangfireBackgroundJobService>();
+            services.AddScoped<IProjectPlanRepository, ProjectPlanRepository>();
+            services.AddScoped<IDueDateReminderService, DueDateReminderService>();
             return services;
         }
        

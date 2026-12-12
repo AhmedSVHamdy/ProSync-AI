@@ -79,5 +79,11 @@ namespace Infrastructure.Repositories
         {
             return await _dbSet.CountAsync(u => u.TenantId == tenantId && u.IsActive);
         }
+        // يجيب كل الموظفين المفعّلين في شركة معينة
+        public Task<List<User>> GetActiveByTenantIdAsync(Guid tenantId, CancellationToken ct = default)
+            => _dbSet
+                .AsNoTracking()                                          // قراءة بس، أسرع
+                .Where(u => u.TenantId == tenantId && u.IsActive)        // نفس الشركة ومفعّل
+                .ToListAsync(ct);
     }
 }

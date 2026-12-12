@@ -1,10 +1,12 @@
 ﻿using Application.Common.Interfaces;
+using Application.Common.Model;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Configuration;
 using MimeKit;
 using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Text;
 
 namespace Infrastructure.Services
@@ -74,6 +76,39 @@ namespace Infrastructure.Services
         {
             var body = $"<h3>{title}</h3><p>{message}</p><p><small>هذا إشعار تلقائي من ProSync.</small></p>";
             await SendEmailAsync(toEmail, title, body);
+        }
+
+        public async Task SendTaskAssignmentEmailAsync(
+    string toEmail, string memberName, string projectName, List<AssignedTaskEmailItem> tasks)
+        {
+            var subject = $"مهام جديدة لك في مشروع {projectName} - ProSync";
+
+            // نبني الـ HTML (RTL عشان العربي)، وبنعمل Encode للنصوص عشان أي رموز HTML ما تبوّظش الإيميل
+            var sb = new StringBuilder();
+            sb.Append("<div dir='rtl' style='font-family:Arial,sans-serif'>");
+            sb.Append($"<h3>أهلاً {WebUtility.HtmlEncode(memberName)}</h3>");
+            sb.Append($"<p>تم تعيين <b>{tasks.Count}</b> مهمة لك في مشروع <b>{WebUtility.HtmlEncode(projectName)}</b>:</p>");
+
+            // نجمع المهام حسب السبرنت، وكل سبرنت بقائمته
+            foreach (var sprint in tasks.GroupBy(t => t.SprintTitle))
+            {
+                sb.Append($"<h4>{WebUtility.HtmlEncode(sprint.Key)}</h4><ul>");
+                foreach (var t in sprint)
+                {
+                    // لو الساعات أو الموعد مش موجودين نكتب "غير محدد"
+                    var hours = t.EstimatedHours is double h ? $"{h:0.#} ساعة" : "غير محدد";
+                    var due = t.DueDate is DateTime d ? d.ToString("dd/MM/yyyy") : "غير محدد";
+
+                    sb.Append($"<li><b>{WebUtility.HtmlEncode(t.TaskTitle)}</b>" +
+                              $"<br/>الأولوية: {WebUtility.HtmlEncode(t.Priority)} | المدة: {hours} | التسليم: {due}</li>");
+                }
+                sb.Append("</ul>");
+            }
+
+            sb.Append("<p><small>هذا إشعار تلقائي من ProSync.</small></p></div>");
+
+            // نفس طريقة الإرسال المشتركة
+            await SendEmailAsync(toEmail, subject, sb.ToString());
         }
     }
 }

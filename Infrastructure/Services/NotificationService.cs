@@ -26,7 +26,7 @@ namespace Infrastructure.Services
         }
 
         public async Task CreateNotificationAsync(
-    Guid userId, Guid tenantId, NotificationType type, string title, string message, Guid? taskItemId = null)
+    Guid userId, Guid tenantId, NotificationType type, string title, string message, Guid? taskItemId = null, bool sendEmail = true)
         {
             var settings = await _userSettingsRepository.GetByUserIdAsync(userId);
 
@@ -49,7 +49,7 @@ namespace Infrastructure.Services
             await _notificationRepository.AddAsync(notification);
 
             // الإضافة الجديدة: لو اليوزر مفعّل الإيميل، ابعتله كمان
-            if (settings is null || settings.EmailNotifications)
+            if (sendEmail && (settings is null || settings.EmailNotifications))
             {
                 var user = await _userRepository.GetByIdAsync(userId);
                 if (user is not null)

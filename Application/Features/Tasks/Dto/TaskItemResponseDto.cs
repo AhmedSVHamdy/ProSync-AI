@@ -18,6 +18,8 @@ namespace Application.Features.Tasks.Dto
         public Guid ProjectId { get; set; }
         public Guid? SprintId { get; set; }
         public Guid AssigneeId { get; set; }
+        public double? EstimatedHours { get; set; }
+        public DateTime? DueDate { get; set; }
         public string AssigneeName { get; set; } = string.Empty;   // مفيدة للـ Kanban Board في الـ Frontend
     }
 }

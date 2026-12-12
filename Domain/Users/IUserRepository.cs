@@ -1,12 +1,6 @@
 ﻿using Domain.Common;
 using Domain.Subscriptions;
 using Domain.Tenants;
-
-
-
-
-
-//using Core.ServiceContracts;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -22,5 +16,7 @@ namespace Domain.Users
         // في IUserRepository
         Task AddTenantWithOwnerAsync(Tenant tenant, User owner, UserSettings ownerSettings, Subscription subscription);
         Task<int> GetEmployeeCountByTenantIdAsync(Guid tenantId);
+        // يجيب كل الموظفين المفعّلين في شركة معينة
+        Task<List<User>> GetActiveByTenantIdAsync(Guid tenantId, CancellationToken ct = default);
     }
 }

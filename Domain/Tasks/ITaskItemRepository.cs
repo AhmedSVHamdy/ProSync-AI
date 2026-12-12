@@ -15,5 +15,11 @@ namespace Domain.Tasks
         Task<TaskItem?> GetByPullRequestUrlAsync(string pullRequestUrl);
         Task<(List<TaskItem> Items, int TotalCount)> GetByProjectIdWithAssigneeAsync(
    Guid projectId, int page, int pageSize, CancellationToken ct = default);
+
+        // يجيب المهام اللي عدّى موعدها ومش Done ولسه ما اتبعتش تذكير عنها (من كل الشركات)
+        Task<List<TaskItem>> GetOverdueUnremindedTasksAsync(DateTime nowUtc, CancellationToken ct = default);
+
+        // يسجل إن التذكير اتبعت، عشان ما يتكررش
+        Task MarkDueReminderSentAsync(Guid taskId, DateTime sentAtUtc);
     }
 }

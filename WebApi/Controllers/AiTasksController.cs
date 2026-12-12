@@ -10,6 +10,7 @@ namespace WebApi.Controllers
     [ApiController]
     [Route("api/ai-tasks")]
     [EnableRateLimiting("ai")]
+
     public class AiTasksController : BaseApiController
     {
         private readonly IMediator _mediator;
@@ -25,6 +26,7 @@ namespace WebApi.Controllers
         /// <returns>A successful response containing the generated breakdown preview.</returns>
         [HttpPost("breakdown/preview")]
         [Authorize(Roles = "Owner,Admin")]
+
         public async Task<IActionResult> PreviewBreakdown([FromBody] PreviewBreakdownCommand command)
         {
             command.TenantId = GetCurrentTenantId();
