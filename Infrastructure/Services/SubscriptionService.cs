@@ -52,5 +52,26 @@ namespace Infrastructure.Services
             var cacheKey = $"subscription:{tenantId}";
             await _cacheService.RemoveAsync(cacheKey);
         }
+
+        // يخصم حصة، ويرمي رسالة واضحة لو الحد خلص
+        public async Task ConsumeAiQuotaAsync(Guid tenantId)
+        {
+            // أول يوم في الشهر الحالي بتوقيت UTC
+            var now = DateTime.UtcNow;
+            var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+
+            var allowed = await _subscriptionRepository.TryConsumeAiQuotaAsync(tenantId, monthStart);
+            if (!allowed)
+            {
+                // بنجيب الباقة بس عشان نكتبها في الرسالة (ولو مفيش اشتراك هيرمي "الاشتراك غير موجود")
+                var subscription = await GetSubscriptionAsync(tenantId);
+                throw new InvalidOperationException(
+                    $"وصلت للحد الشهري لخطط الذكاء الاصطناعي في باقة {subscription.PlanTier}. رقّي الباقة أو انتظر الشهر الجاي.");
+            }
+        }
+
+        // يرجّع الحصة لو الـ AI فشل
+        public Task RefundAiQuotaAsync(Guid tenantId)
+            => _subscriptionRepository.RefundAiQuotaAsync(tenantId);
     }
 }

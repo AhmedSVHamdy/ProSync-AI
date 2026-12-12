@@ -8,5 +8,7 @@ namespace Domain.Subscriptions
     public interface ISubscriptionRepository : IGenericRepository<Subscription>
     {
         Task<Subscription?> GetByTenantIdAsync(Guid tenantId);
+        Task<bool> TryConsumeAiQuotaAsync(Guid tenantId, DateTime monthStartUtc);
+        Task RefundAiQuotaAsync(Guid tenantId);
     }
 }

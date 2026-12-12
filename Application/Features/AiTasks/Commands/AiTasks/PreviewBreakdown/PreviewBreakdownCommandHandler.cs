@@ -1,5 +1,6 @@
 ﻿using Application.Features.AiTasks.Dtos;
 using Application.Features.AiTasks.ServiceContracts;
+using Application.Features.Subscriptions.ServiceContracts;
 using Domain.Projects;
 using Domain.Users;
 using MediatR;
@@ -13,15 +14,19 @@ namespace Application.Features.AiTasks.Commands.AiTasks.PreviewBreakdown
         private readonly IProjectRepository _projectRepository;  // يجيب المشروع
         private readonly IUserRepository _userRepository;        // يجيب الموظفين
 
+        private readonly ISubscriptionService _subscriptionService;  // عشان نخصم حصة الـ AI        
+
         // الـ DI بيدي الكلاس الخدمات اللي محتاجها
         public PreviewBreakdownCommandHandler(
             IAiTaskBreakdownService aiService,
             IProjectRepository projectRepository,
-            IUserRepository userRepository)
+            IUserRepository userRepository,
+            ISubscriptionService subscriptionService)
         {
             _aiService = aiService;
             _projectRepository = projectRepository;
             _userRepository = userRepository;
+            _subscriptionService = subscriptionService;
         }
 
         public async Task<ProjectPlanDto> Handle(PreviewBreakdownCommand request, CancellationToken cancellationToken)
@@ -63,8 +68,21 @@ namespace Application.Features.AiTasks.Commands.AiTasks.PreviewBreakdown
             // نحول الأعضاء لاسم وتخصص بس، ده اللي الـ AI محتاجه
             var team = teamMembers.Select(m => (m.Name, m.Specialty)).ToList();
 
-            // (هنا هتتحط خصم حصة الـ AI في الخطوة 7)
-            var plan = await _aiService.GeneratePlanAsync(request.Description, team);
+            
+            // اخصم حصة قبل ما تنادي الـ AI (بعد ما اتأكدنا إن المشروع والفريق سليمين)
+            await _subscriptionService.ConsumeAiQuotaAsync(request.TenantId);
+
+            ProjectPlanDto plan;
+            try
+            {
+                plan = await _aiService.GeneratePlanAsync(request.Description, team);
+            }
+            catch
+            {
+                // الـ AI فشل (503 مثلاً): رجّع الحصة وكمّل رمي الخطأ
+                await _subscriptionService.RefundAiQuotaAsync(request.TenantId);
+                throw;
+            }
 
             // الـ AI بيرجع أسماء بس: نطابقها بالفريق المتحقق منه، وأي اسم غريب يتحول لـ null
             foreach (var task in plan.Sprints.SelectMany(s => s.Tasks))

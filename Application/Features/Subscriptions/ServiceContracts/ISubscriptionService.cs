@@ -9,5 +9,7 @@ namespace Application.Features.Subscriptions.ServiceContracts
     {
         Task<SubscriptionCacheDto> GetSubscriptionAsync(Guid tenantId);
         Task InvalidateCacheAsync(Guid tenantId);
+        Task ConsumeAiQuotaAsync(Guid tenantId);
+        Task RefundAiQuotaAsync(Guid tenantId);
     }
 }

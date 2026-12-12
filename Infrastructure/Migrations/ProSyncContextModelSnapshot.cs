@@ -268,11 +268,20 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("AiPlansUsed")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("AiUsagePeriodStart")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("datetime2");
 
                     b.Property<bool>("GitHubEnabled")
                         .HasColumnType("bit");
+
+                    b.Property<int>("MaxAiPlansPerMonth")
+                        .HasColumnType("int");
 
                     b.Property<int>("MaxEmployees")
                         .HasColumnType("int");
