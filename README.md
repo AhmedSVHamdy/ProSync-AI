@@ -202,16 +202,27 @@ A manager describes a project in plain language and optionally picks team member
 
 
 ```mermaid
-flowchart LR
-    A[Manager: description + team] --> B[Load names and specialties<br/>from the same tenant]
-    B --> C[Gemini: tasks grouped into sprints,<br/>with priority and suggested assignee]
-    C --> D{Review first?}
-    D -- Yes --> E[Preview<br/>nothing is saved]
-    E --> F[Manager edits and confirms]
-    D -- No --> G[Direct breakdown]
-    F --> H[Sprints and tasks saved]
-    G --> H
-    H --> I[In-app notification +<br/>email via Hangfire]
+flowchart TD
+    subgraph Preview["Preview: nothing is saved"]
+        A["Manager: description + optional team"] --> B["Validate members<br/>same tenant and active<br/>reject foreign IDs"]
+        B --> C["Consume monthly AI quota"]
+        C --> D["Gemini: system design + sprints<br/>tasks with hours and suggested assignee<br/>retry on 503"]
+        D -->|AI call fails| R["Refund quota"]
+        D --> E["Match suggested names<br/>to the validated team"]
+    end
+
+    E --> F["Manager reviews, edits,<br/>and picks a start date"]
+
+    subgraph Confirm["Confirm"]
+        F --> G["Validate plan:<br/>assignee on every task,<br/>workload fits sprint length"]
+        G --> H["Compute due dates in code<br/>6 h/day, Fri and Sat off"]
+        H --> I[("Save sprints + tasks<br/>single transaction")]
+    end
+
+    I --> J["In-app notification per task"]
+    I --> K["One grouped email per member<br/>Hangfire fire-and-forget"]
+    I -.->|tasks with due dates| L["Hangfire hourly job"]
+    L -->|due date passed and not Done| M["Overdue reminder, sent once"]
 ```
 
 **Two ways to use it**
