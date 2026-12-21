@@ -176,6 +176,16 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
+// قبل builder.Build(): سياسة CORS بأصول محددة من الإعدادات (مش AllowAnyOrigin)
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy => policy
+        .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+        .AllowAnyHeader()
+        .AllowAnyMethod()
+        .AllowCredentials());   // لازم للـ SignalR
+});
+
 
 // ) Health Checks
 builder.Services.AddHealthChecks()
@@ -209,6 +219,7 @@ if (app.Environment.IsDevelopment())
 app.UseRequestLogging();
 app.UseExceptionHandlingMiddleware();
 app.UseHttpsRedirection();
+app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseTenantResolutionMiddleware();
 app.UseLogContextEnrichment();
@@ -221,9 +232,10 @@ app.UseHangfireDashboard("/hangfire");
 app.MapControllers();
 // كل ساعة: يدوّر على المهام اللي عدّى موعدها ويبعت تذكير مرة واحدة
 // كل ساعة: يدوّر على المهام اللي عدّى موعدها ويبعت تذكير مرة واحدة بس
-RecurringJob.AddOrUpdate<IDueDateReminderService>(
-    "due-date-reminders",                     // اسم الـ Job في الـ Dashboard
-    service => service.SendOverdueRemindersAsync(),
-    "0 * * * *");                             // أول كل ساعة
+// كل ساعتين: يدوّر على المهام الحرجة الراكدة ويصعّدها للمدراء
+RecurringJob.AddOrUpdate<ISlaEscalationService>(
+    "sla-escalation-check",                          // اسم الـ Job في الـ Dashboard
+    service => service.CheckForOverdueCriticalTasksAsync(),
+    "0 */2 * * *");                                  // أول كل ساعتين                             // أول كل ساعة
 app.Run();
         

@@ -120,5 +120,12 @@ namespace UnitTest.Services
 
             _cacheServiceMock.Verify(c => c.RemoveAsync(expectedCacheKey), Times.Once);
         }
+
+        [Fact]
+        public void Higher_plans_get_a_bigger_quota()
+        {
+            PlanLimits.For(PlanTier.Pro).MaxAiPlansPerMonth
+                .Should().BeGreaterThan(PlanLimits.For(PlanTier.Free).MaxAiPlansPerMonth);
+        }
     }
 }

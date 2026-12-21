@@ -27,14 +27,12 @@ namespace Application.Features.Subscriptions.Commands.UpdateSubscription
                 ?? throw new InvalidOperationException("الاشتراك غير موجود.");
 
             // فاكر الجدول اللي عملناه زمان في خطة المشروع (Free/Pro/Enterprise)؟
+            var limits = PlanLimits.For(request.NewPlanTier);
+
             subscription.PlanTier = request.NewPlanTier.ToString();
-            (subscription.MaxEmployees, subscription.GitHubEnabled, subscription.MaxAiPlansPerMonth) = request.NewPlanTier switch
-            {
-                PlanTier.Free => (5, false, 5),
-                PlanTier.Pro => (25, true, 50),
-                PlanTier.Enterprise => (int.MaxValue, true, 500),
-                _ => throw new InvalidOperationException("باقة غير معروفة.")
-            };
+            subscription.MaxEmployees = limits.MaxEmployees;
+            subscription.GitHubEnabled = limits.GitHubEnabled;
+            subscription.MaxAiPlansPerMonth = limits.MaxAiPlansPerMonth;
 
             await _subscriptionRepository.UpdateAsync(subscription);
 
