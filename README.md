@@ -177,6 +177,7 @@ Full CQRS implementation via MediatR — every write is a `Command`, every read 
 - Subscription/plan data is cached per tenant (`subscription:{tenantId}`) with a 1-hour TTL
 - **Active cache invalidation:** the moment a tenant upgrades/downgrades their plan, the stale cache entry is explicitly removed — the system doesn't wait for TTL expiry to reflect a plan change
 - Verified with a dedicated unit test asserting `InvalidateCacheAsync` is called on every plan update
+- Unit tests for AI planning (due-date calculation, quota 
 
 ### 7. Feature Flags Guard (`[EnforceFeature]`)
 - Custom `IAsyncActionFilter` (via `TypeFilterAttribute`, since standard attributes can't receive DI) that checks a tenant's subscription against a named feature (e.g. `GitHubIntegration`) *before* the controller action executes
@@ -186,6 +187,7 @@ Full CQRS implementation via MediatR — every write is a `Command`, every read 
 - A recurring background job (`0 */2 * * *`) scans for `Critical`-priority tasks that haven't been touched (`LastActivityAt`) in over 48 hours
 - Automatically escalates: notifies all Owners/Admins of the tenant and pushes a live SignalR alert
 - **Deliberately bypasses the tenant Query Filter** (`IgnoreQueryFilters()`) — since a background job has no HTTP request context, and by design needs to scan *across all tenants*, not just one
+- Overdue-task reminders: an hourly recurring job finds tasks past their DueDate that are not Done and notifies the assignee once (tracked via DueReminderSentAt).
 
 ### 9. GitHub Webhook Integration
 - Dedicated endpoint verifies every incoming payload against a `X-Hub-Signature-256` HMAC-SHA256 signature using a constant-time comparison (`CryptographicOperations.FixedTimeEquals`) — mitigating timing-attack signature forgery
@@ -194,36 +196,50 @@ Full CQRS implementation via MediatR — every write is a `Command`, every read 
 - **Review comments requesting changes** → assignee notified with the reviewer's actual comment text, task stays in `Review`
 - Task-to-PR linking is resolved by exact URL match — with a matching database query index
 
-### 10. AI-Assisted Task Planning (Google Gemini)
+### 10. AI-Assisted Project Planning (Google Gemini)
 
-A manager describes a feature or project idea in plain language and picks the team members who will work on it. The system turns that into assigned tasks organised into sprints.
+A manager describes a project in plain language and optionally picks team members (if none are picked, all active members of the tenant are used). The AI returns a system design plus sprints and tasks with hour estimates and suggested assignees. **Nothing is saved until the manager confirms.**
+
 
 ```mermaid
-flowchart LR
-    A[Manager: description + team] --> B[Load names and specialties<br/>from the same tenant]
-    B --> C[Gemini: tasks grouped into sprints,<br/>with priority and suggested assignee]
-    C --> D{Review first?}
-    D -- Yes --> E[Preview<br/>nothing is saved]
-    E --> F[Manager edits and confirms]
-    D -- No --> G[Direct breakdown]
-    F --> H[Sprints and tasks saved]
-    G --> H
-    H --> I[In-app notification +<br/>email via Hangfire]
+flowchart TD
+    subgraph Preview["Preview: nothing is saved"]
+        A["Manager: description + optional team"] --> B["Validate members<br/>same tenant and active<br/>reject foreign IDs"]
+        B --> C["Consume monthly AI quota"]
+        C --> D["Gemini: system design + sprints<br/>tasks with hours and suggested assignee<br/>retry on 503"]
+        D -->|AI call fails| R["Refund quota"]
+        D --> E["Match suggested names<br/>to the validated team"]
+    end
+
+    E --> F["Manager reviews, edits,<br/>and picks a start date"]
+
+    subgraph Confirm["Confirm"]
+        F --> G["Validate plan:<br/>assignee on every task,<br/>workload fits sprint length"]
+        G --> H["Compute due dates in code<br/>6 h/day, Fri and Sat off"]
+        H --> I[("Save sprints + tasks<br/>single transaction")]
+    end
+
+    I --> J["In-app notification per task"]
+    I --> K["One grouped email per member<br/>Hangfire fire-and-forget"]
+    I -.->|tasks with due dates| L["Hangfire hourly job"]
+    L -->|due date passed and not Done| M["Overdue reminder, sent once"]
 ```
 
 **Two ways to use it**
 
-| Flow | Endpoint | Behaviour |
+| Step | Endpoint | Behaviour |
 |---|---|---|
-| Review first | `POST /api/ai-tasks/breakdown/preview` then `/confirm` | The AI proposes, the manager edits title, description, priority, assignee or sprint, then confirms |
-| Direct | `POST /api/tasks/breakdown` | Sprints and tasks are created and assigned in one step |
+| Preview | `POST /api/ai-tasks/breakdown/preview` | Gemini returns `systemDesign` and `sprints[]` (tasks with priority, estimated hours, suggested assignee). No data is persisted |
+| Confirm | `POST /api/ai-tasks/breakdown/confirm` | The manager sends the (edited) plan and a start date. Sprints and tasks are saved in a **single transaction** |
 
-**Guardrails**
+**Design decisions**
 
-- Only members of the manager's own tenant are loaded, and Gemini receives their names and specialties rather than database IDs
-- A suggested name is matched against that team list before it is used. In the direct flow, an unmatched task falls back to the manager
-- Each assignee is notified, and the email is sent by a Hangfire background job so the request does not wait on SMTP (respecting the user's notification settings)
-
+- **Tenant isolation:** every requested member ID is validated (same tenant, active). The request is rejected if any ID is foreign. Gemini receives names and specialties, never database IDs.
+- **AI suggests, code decides:** suggested names are matched against the validated team list. Unmatched tasks stay unassigned, and Confirm requires an assignee on every task.
+- **Dates are computed in code, not by the AI:** sprints chain from the start date, and each member's due dates accumulate from estimated hours (6 working hours/day, Fri–Sat off). A plan is rejected if a member's load exceeds the sprint length.
+- **Notifications:** in-app notification per task, plus one grouped email per member (tasks by sprint, hours, due dates) sent as a Hangfire fire-and-forget job.
+- **Monthly AI quota per plan:** consumed with an atomic SQL update before the AI call and refunded if the call fails, so concurrent requests cannot exceed the limit.
+- **Resilience:** up to 3 attempts with backoff on Gemini 503 responses; a prompt-injection guard in the system prompt.
 ### 11. Automatic Audit Trail
 - An EF Core `SaveChangesInterceptor` transparently logs every `Create` / `Update` / `Delete` on every tenant-scoped entity — no manual logging code required in any handler
 - Captures `WHO` (from JWT claims via `AsyncLocal` context), `WHAT` changed, and `WHEN` — nullable `UserId` correctly handles system-initiated events (e.g. account registration, before a user session exists)
