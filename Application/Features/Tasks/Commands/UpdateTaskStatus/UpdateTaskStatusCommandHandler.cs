@@ -6,10 +6,6 @@ using Domain.Sprints;
 using Domain.Tasks;
 using Domain.Users;
 using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace Application.Features.Tasks.Commands.UpdateTaskStatus
 {
     public class UpdateTaskStatusCommandHandler : IRequestHandler<UpdateTaskStatusCommand, TaskItemResponseDto>

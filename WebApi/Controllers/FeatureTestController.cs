@@ -8,6 +8,7 @@ namespace WebApi.Controllers
     [ApiController]
     [Route("api/feature-test")]
     [Authorize]
+    [ApiExplorerSettings(IgnoreApi = true)]
     public class FeatureTestController : ControllerBase
     {
         /// <summary>

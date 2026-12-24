@@ -11,10 +11,36 @@
         "tags": [
           "Admin"
         ],
-        "summary": "list all users in the tenant. Only users with the \"Owner\" or \"Admin\" role can access this endpoint.",
+        "summary": "Lists all users in the tenant. Only users with the \"Owner\" or \"Admin\" role can access this endpoint.",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserProfileResponseDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserProfileResponseDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserProfileResponseDto"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -24,12 +50,11 @@
         "tags": [
           "Admin"
         ],
-        "summary": "activate a user account. Only users with the \"Owner\" or \"Admin\" role can access this endpoint.",
+        "summary": "Deactivates the specified user account on behalf of the currently authenticated admin.",
         "parameters": [
           {
             "name": "userId",
             "in": "path",
-            "description": "",
             "required": true,
             "schema": {
               "type": "string",
@@ -39,7 +64,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -49,12 +91,11 @@
         "tags": [
           "Admin"
         ],
-        "summary": "activate a user account. Only users with the \"Owner\" or \"Admin\" role can access this endpoint.",
+        "summary": "Activates a user account. Only users with the \"Owner\" or \"Admin\" role can access this endpoint.",
         "parameters": [
           {
             "name": "userId",
             "in": "path",
-            "description": "",
             "required": true,
             "schema": {
               "type": "string",
@@ -64,7 +105,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -74,12 +132,11 @@
         "tags": [
           "Admin"
         ],
-        "summary": "change a user's role. Only users with the \"Owner\" or \"Admin\" role can access this endpoint.",
+        "summary": "Changes a user's role. Only users with the \"Owner\" or \"Admin\" role can access this endpoint.",
         "parameters": [
           {
             "name": "userId",
             "in": "path",
-            "description": "",
             "required": true,
             "schema": {
               "type": "string",
@@ -89,7 +146,6 @@
           {
             "name": "newRole",
             "in": "query",
-            "description": "",
             "schema": {
               "enum": [
                 "Owner",
@@ -102,7 +158,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -135,7 +208,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectPlanDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectPlanDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectPlanDto"
+                }
+              }
+            }
           }
         }
       }
@@ -168,7 +258,33 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskItemResponseDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskItemResponseDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskItemResponseDto"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -178,9 +294,9 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Registers a new user and sends an OTP to their email for verification.",
+        "summary": "Registers a new user and workspace, then queues an OTP email for verification.",
         "requestBody": {
-          "description": "",
+          "description": "Registration details including workspace name.",
           "content": {
             "application/json": {
               "schema": {
@@ -201,7 +317,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -213,7 +346,7 @@
         ],
         "summary": "Verifies the OTP sent to the user's email during registration.",
         "requestBody": {
-          "description": "",
+          "description": "Email and OTP code.",
           "content": {
             "application/json": {
               "schema": {
@@ -234,7 +367,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -244,9 +394,9 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Resends the OTP to the user's email if they didn't receive it or if it expired.",
+        "summary": "Resends the OTP to the user's email if not yet verified.",
         "requestBody": {
-          "description": "",
+          "description": "User email address.",
           "content": {
             "application/json": {
               "schema": {
@@ -267,7 +417,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -277,9 +444,9 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Authenticates a user and returns an access token and refresh token upon successful login.",
+        "summary": "Authenticates a user and issues access and refresh tokens.",
         "requestBody": {
-          "description": "",
+          "description": "Login credentials.",
           "content": {
             "application/json": {
               "schema": {
@@ -300,7 +467,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -310,9 +494,9 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Refreshes the access token using a valid refresh token.",
+        "summary": "Rotates and issues a new token pair using an expired access token and valid refresh token.",
         "requestBody": {
-          "description": "",
+          "description": "Current access token and refresh token.",
           "content": {
             "application/json": {
               "schema": {
@@ -333,7 +517,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -343,9 +544,9 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Logs out the user by invalidating the provided refresh token.",
+        "summary": "Logs out the current user by revoking the provided refresh token.",
         "requestBody": {
-          "description": "",
+          "description": "Refresh token to revoke.",
           "content": {
             "application/json": {
               "schema": {
@@ -366,7 +567,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -376,9 +594,9 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Initiates the password reset process by sending a reset code to the user's email if the email is registered.",
+        "summary": "Queues a password-reset OTP if the email belongs to an existing account.",
         "requestBody": {
-          "description": "",
+          "description": "Target email address.",
           "content": {
             "application/json": {
               "schema": {
@@ -399,7 +617,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -409,9 +644,9 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Resets the user's password using the provided reset code and new password.",
+        "summary": "Resets the user's password after validating the OTP and revokes active refresh tokens.",
         "requestBody": {
-          "description": "",
+          "description": "Email, OTP code, and new password.",
           "content": {
             "application/json": {
               "schema": {
@@ -432,7 +667,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -442,9 +694,9 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Changes the password for the currently authenticated user.",
+        "summary": "Changes the authenticated user's password and revokes all active refresh tokens.",
         "requestBody": {
-          "description": "",
+          "description": "Current and new password values.",
           "content": {
             "application/json": {
               "schema": {
@@ -465,7 +717,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -475,10 +744,27 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Retrieves the details of the currently authenticated user.",
+        "summary": "Retrieves the profile of the currently authenticated user.",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -488,9 +774,9 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Deletes the account of the currently authenticated user.",
+        "summary": "Soft-deletes and anonymizes the authenticated user's account after password verification.",
         "requestBody": {
-          "description": "",
+          "description": "Password confirmation.",
           "content": {
             "application/json": {
               "schema": {
@@ -511,7 +797,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthActionResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -521,9 +824,9 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Authenticates a user using their Google account.",
+        "summary": "Authenticates or provisions a user via Google ID token and issues tokens.",
         "requestBody": {
-          "description": "",
+          "description": "Google authentication payload.",
           "content": {
             "application/json": {
               "schema": {
@@ -544,33 +847,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/feature-test/github-only": {
-      "get": {
-        "tags": [
-          "FeatureTest"
-        ],
-        "summary": "This endpoint is protected by the \"GitHubIntegration\" feature flag. Only users whose companies have this feature enabled can access it.",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/webhooks/github": {
-      "post": {
-        "tags": [
-          "GitHubWebhook"
-        ],
-        "summary": "Handles incoming GitHub webhook events, verifies the signature, and processes pull request and pull request review events.",
-        "responses": {
-          "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -580,9 +874,8 @@
         "tags": [
           "Invitations"
         ],
-        "summary": "sends an invitation to a user to join the system. Only users with the \"Owner\" or \"Admin\" role can send invitations.",
+        "summary": "Sends an invitation to a user to join the system. Only users with the \"Owner\" or \"Admin\" role can send invitations.",
         "requestBody": {
-          "description": "",
           "content": {
             "application/json": {
               "schema": {
@@ -603,7 +896,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -615,7 +925,6 @@
         ],
         "summary": "Accepts an invitation using a token, allowing the invited user to join the system.",
         "requestBody": {
-          "description": "",
           "content": {
             "application/json": {
               "schema": {
@@ -636,7 +945,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -669,7 +995,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationResponseDtoPaginatedList"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationResponseDtoPaginatedList"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationResponseDtoPaginatedList"
+                }
+              }
+            }
           }
         }
       }
@@ -684,7 +1027,6 @@
           {
             "name": "id",
             "in": "path",
-            "description": "",
             "required": true,
             "schema": {
               "type": "string",
@@ -694,7 +1036,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -727,7 +1086,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponseDto"
+                }
+              }
+            }
           }
         }
       },
@@ -758,7 +1134,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponseDtoPaginatedList"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponseDtoPaginatedList"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponseDtoPaginatedList"
+                }
+              }
+            }
           }
         }
       }
@@ -803,7 +1196,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponseDto"
+                }
+              }
+            }
           }
         }
       },
@@ -849,7 +1259,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -882,7 +1309,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -907,7 +1351,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintSummaryDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintSummaryDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintSummaryDto"
+                }
+              }
+            }
           }
         }
       }
@@ -950,7 +1411,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintResponseDtoPaginatedList"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintResponseDtoPaginatedList"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintResponseDtoPaginatedList"
+                }
+              }
+            }
           }
         }
       }
@@ -963,7 +1441,24 @@
         "summary": "Get the subscription details for the current tenant.",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionResponseDto"
+                }
+              }
+            }
           }
         }
       },
@@ -994,7 +1489,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -1027,7 +1539,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskItemResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskItemResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskItemResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -1072,7 +1601,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskItemResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskItemResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskItemResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -1117,7 +1663,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskItemResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskItemResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskItemResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -1160,7 +1723,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskItemResponseDtoPaginatedList"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskItemResponseDtoPaginatedList"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskItemResponseDtoPaginatedList"
+                }
+              }
+            }
           }
         }
       }
@@ -1205,7 +1785,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskItemResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskItemResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskItemResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -1215,10 +1812,27 @@
         "tags": [
           "UserSettings"
         ],
-        "summary": "Get UserSetting by Authorize",
+        "summary": "Retrieves notification settings for the current user.\r\nReturns default enabled flags (`true`) if no settings record exists yet.",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSettingsResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSettingsResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSettingsResponseDto"
+                }
+              }
+            }
           }
         }
       },
@@ -1226,9 +1840,8 @@
         "tags": [
           "UserSettings"
         ],
-        "summary": "Update UserSetting by Authorize",
+        "summary": "Updates email and push notification settings for the current user.",
         "requestBody": {
-          "description": "",
           "content": {
             "application/json": {
               "schema": {
@@ -1249,7 +1862,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSettingsResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSettingsResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSettingsResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -1259,6 +1889,7 @@
         "tags": [
           "UserSettings"
         ],
+        "summary": "Updates the specialty field of the currently authenticated user.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1280,7 +1911,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              }
+            }
           }
         }
       }
@@ -1309,11 +1957,47 @@
       "AttachPullRequestCommand": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "pullRequestUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AuthActionResponseDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AuthResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "nullable": true
+          },
+          "refreshToken": {
+            "type": "string",
+            "nullable": true
+          },
+          "accessTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "userName": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
             "type": "string",
             "nullable": true
           }
@@ -1493,6 +2177,96 @@
         },
         "additionalProperties": false
       },
+      "MessageResponseDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "NotificationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "enum": [
+              "TaskAssigned",
+              "TaskStatusChanged",
+              "MentionInComment",
+              "SprintClosed",
+              "EscalationAlert",
+              "PullRequestMerged",
+              "TaskOverdue"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "taskItemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "isRead": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NotificationResponseDtoPaginatedList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationResponseDto"
+            },
+            "nullable": true
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "hasPreviousPage": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "hasNextPage": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
       "PlannedTaskDto": {
         "type": "object",
         "properties": {
@@ -1546,13 +2320,90 @@
         },
         "additionalProperties": false
       },
-      "ReassignTaskCommand": {
+      "ProjectPlanDto": {
+        "type": "object",
+        "properties": {
+          "systemDesign": {
+            "$ref": "#/components/schemas/SystemDesignDto"
+          },
+          "sprints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SprintPlanDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProjectResponseDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "enum": [
+              "Active",
+              "OnHold",
+              "Completed",
+              "Archived"
+            ],
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProjectResponseDtoPaginatedList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectResponseDto"
+            },
+            "nullable": true
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "hasPreviousPage": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "hasNextPage": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReassignTaskCommand": {
+        "type": "object",
+        "properties": {
           "newAssigneeId": {
             "type": "string",
             "format": "uuid"
@@ -1594,6 +2445,31 @@
             "nullable": true
           },
           "tenantName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RegisterResponseDto": {
+        "type": "object",
+        "properties": {
+          "userName": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "nullable": true
+          },
+          "requiresEmailVerification": {
+            "type": "boolean"
+          },
+          "message": {
             "type": "string",
             "nullable": true
           }
@@ -1649,13 +2525,265 @@
         },
         "additionalProperties": false
       },
-      "UpdateProjectCommand": {
+      "SprintResponseDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isClosed": {
+            "type": "boolean"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SprintResponseDtoPaginatedList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SprintResponseDto"
+            },
+            "nullable": true
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "hasPreviousPage": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "hasNextPage": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SprintSummaryDto": {
+        "type": "object",
+        "properties": {
+          "sprintId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "totalTasks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completedTasks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "incompleteTasks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completionPercentage": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SubscriptionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planTier": {
+            "type": "string",
+            "nullable": true
+          },
+          "maxEmployees": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gitHubEnabled": {
+            "type": "boolean"
+          },
+          "maxAiPlansPerMonth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "aiPlansUsed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "aiUsagePeriodStart": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SystemDesignDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "nullable": true
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "dataFlow": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "TaskItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "enum": [
+              "ToDo",
+              "InProgress",
+              "Review",
+              "Done"
+            ],
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "Low",
+              "Medium",
+              "High",
+              "Critical"
+            ],
+            "type": "string"
+          },
+          "pullRequestUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastActivityAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sprintId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "assigneeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "estimatedHours": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "assigneeName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "TaskItemResponseDtoPaginatedList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskItemResponseDto"
+            },
+            "nullable": true
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "hasPreviousPage": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "hasNextPage": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateProjectCommand": {
+        "type": "object",
+        "properties": {
           "name": {
             "type": "string",
             "nullable": true
@@ -1699,20 +2827,12 @@
       "UpdateTaskStatusCommand": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "newStatus": {
             "enum": [
-              "Created",
-              "WaitingForActivation",
-              "WaitingToRun",
-              "Running",
-              "WaitingForChildrenToComplete",
-              "RanToCompletion",
-              "Canceled",
-              "Faulted"
+              "ToDo",
+              "InProgress",
+              "Review",
+              "Done"
             ],
             "type": "string"
           }
@@ -1720,6 +2840,51 @@
         "additionalProperties": false
       },
       "UpdateUserSettingsCommand": {
+        "type": "object",
+        "properties": {
+          "emailNotifications": {
+            "type": "boolean"
+          },
+          "notificationsEnabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UserProfileResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantName": {
+            "type": "string",
+            "nullable": true
+          },
+          "isEmailVerified": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UserSettingsResponseDto": {
         "type": "object",
         "properties": {
           "emailNotifications": {
@@ -1769,12 +2934,6 @@
     },
     {
       "name": "Auth"
-    },
-    {
-      "name": "FeatureTest"
-    },
-    {
-      "name": "GitHubWebhook"
     },
     {
       "name": "Invitations"

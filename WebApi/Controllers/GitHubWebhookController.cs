@@ -8,6 +8,7 @@ namespace WebApi.Controllers
 {
     [ApiController]
     [Route("api/webhooks/github")]
+    [ApiExplorerSettings(IgnoreApi = true)]
     public class GitHubWebhookController : ControllerBase
     {
         private readonly IGitHubWebhookService _webhookService;

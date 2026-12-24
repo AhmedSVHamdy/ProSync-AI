@@ -1,4 +1,5 @@
-﻿using Application.Features.UserSettings.Commands.UpdateUserSettings;
+﻿using Application.Common.Model;
+using Application.Features.UserSettings.Commands.UpdateUserSettings;
 using Application.Features.UserSettings.Dto;
 using Domain.Users;
 using Infrastructure.Repositories;
@@ -20,11 +21,13 @@ namespace WebApi.Controllers
             _userSettingsRepository = userSettingsRepository;
             _userRepository = userRepository;
         }
+
         /// <summary>
-        /// Get UserSetting by Authorize
+        /// Retrieves notification settings for the current user.
+        /// Returns default enabled flags (<c>true</c>) if no settings record exists yet.
         /// </summary>
-        /// <returns></returns>
         [HttpGet]
+        [ProducesResponseType(typeof(UserSettingsResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetMySettings()
         {
             var userId = GetCurrentUserId();
@@ -45,13 +48,12 @@ namespace WebApi.Controllers
                 NotificationsEnabled = settings.NotificationsEnabled
             });
         }
+
         /// <summary>
-        /// Update UserSetting by Authorize
+        /// Updates email and push notification settings for the current user.
         /// </summary>
-        /// <param name="command"></param>
-        /// <returns></returns>
-        /// <exception cref="InvalidOperationException"></exception>
         [HttpPut]
+        [ProducesResponseType(typeof(UserSettingsResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> UpdateSettings([FromBody] UpdateUserSettingsCommand command)
         {
             var userId = GetCurrentUserId();
@@ -62,10 +64,19 @@ namespace WebApi.Controllers
             settings.NotificationsEnabled = command.NotificationsEnabled;
 
             await _userSettingsRepository.UpdateAsync(settings);
-            return Ok(settings);
+
+            return Ok(new UserSettingsResponseDto
+            {
+                EmailNotifications = settings.EmailNotifications,
+                NotificationsEnabled = settings.NotificationsEnabled
+            });
         }
 
+        /// <summary>
+        /// Updates the specialty field of the currently authenticated user.
+        /// </summary>
         [HttpPut("specialty")]
+        [ProducesResponseType(typeof(MessageResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> UpdateSpecialty([FromBody] UpdateSpecialtyCommand command)
         {
             var userId = GetCurrentUserId();
@@ -75,7 +86,7 @@ namespace WebApi.Controllers
             user.Specialty = command.Specialty;
             await _userRepository.UpdateAsync(user);
 
-            return Ok(new { message = "تم تحديث التخصص بنجاح." });
+            return Ok(new MessageResponseDto { Message = "تم تحديث التخصص بنجاح." });
         }
     }
 }

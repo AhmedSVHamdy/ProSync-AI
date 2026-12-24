@@ -1,4 +1,6 @@
-﻿using Application.Features.Invitations.Dtos;
+﻿using Application.Common.Model;
+using Application.Features.Authentication.Dtos;
+using Application.Features.Invitations.Dtos;
 using Application.Features.Invitations.ServiceContracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,30 +22,29 @@ namespace WebApi.Controllers
         }
 
         /// <summary>
-        /// sends an invitation to a user to join the system. Only users with the "Owner" or "Admin" role can send invitations.
+        /// Sends an invitation to a user to join the system. Only users with the "Owner" or "Admin" role can send invitations.
         /// </summary>
-        /// <param name="dto"></param>
-        /// <returns></returns>
         [HttpPost]
         [Authorize(Roles = "Owner,Admin")]
+        [ProducesResponseType(typeof(MessageResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> InviteUser([FromBody] InviteUserRequestDto dto)
         {
             var invitedByUserId = GetCurrentUserId();
             await _invitationService.InviteUserAsync(invitedByUserId, dto);
-            return Ok(new { message = "تم إرسال الدعوة بنجاح." });
+            return Ok(new MessageResponseDto { Message = "تم إرسال الدعوة بنجاح." });
         }
 
         /// <summary>
-        /// Accepts an invitation using a token, allowing the invited user to join the system. 
+        /// Accepts an invitation using a token, allowing the invited user to join the system.
         /// </summary>
-        /// <param name="dto"></param>
-        /// <returns></returns>
         [HttpPost("accept")]
+        [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> AcceptInvitation([FromBody] AcceptInvitationRequestDto dto)
         {
             var result = await _invitationService.AcceptInvitationAsync(dto);
             return Ok(result);
         }
+
 
         private Guid GetCurrentUserId()
         {

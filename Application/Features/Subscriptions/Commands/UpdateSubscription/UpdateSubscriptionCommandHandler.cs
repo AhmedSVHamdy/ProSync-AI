@@ -44,8 +44,12 @@ namespace Application.Features.Subscriptions.Commands.UpdateSubscription
                 Id = subscription.Id,
                 PlanTier = subscription.PlanTier,
                 MaxEmployees = subscription.MaxEmployees,
-                GitHubEnabled = subscription.GitHubEnabled
+                GitHubEnabled = subscription.GitHubEnabled,
+                MaxAiPlansPerMonth = subscription.MaxAiPlansPerMonth,
+                AiPlansUsed = subscription.AiPlansUsed,
+                AiUsagePeriodStart = subscription.AiUsagePeriodStart
             };
+
         }
     }
 }

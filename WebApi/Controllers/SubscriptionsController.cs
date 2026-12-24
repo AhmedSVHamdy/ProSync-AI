@@ -1,4 +1,5 @@
 ﻿using Application.Features.Subscriptions.Commands.UpdateSubscription;
+using Application.Features.Subscriptions.Dtos;
 using Application.Features.Subscriptions.Queries.GetSubscriptions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -22,6 +23,7 @@ namespace WebApi.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpGet]
+        [ProducesResponseType(typeof(SubscriptionResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> Get()
         {
             var result = await _mediator.Send(new GetSubscriptionQuery { TenantId = GetCurrentTenantId() });
@@ -33,6 +35,7 @@ namespace WebApi.Controllers
         /// <param name="command"></param>
         /// <returns></returns>
         [HttpPut]
+        [ProducesResponseType(typeof(SubscriptionResponseDto), StatusCodes.Status200OK)]
         [Authorize(Roles = "Owner")]   // فاكر ليه Owner بس؟ قرارات الفلوس والباقات بتاعة صاحب الشركة
         public async Task<IActionResult> Update([FromBody] UpdateSubscriptionCommand command)
         {

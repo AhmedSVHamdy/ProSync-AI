@@ -1,5 +1,6 @@
 ﻿using Application.Common.Model;
 using Application.Features.Notifications.Dto;
+using Application.Features.Tasks.Dto;
 using AutoMapper;
 using Core.ServiceContracts;
 using Domain.Notifications;
@@ -15,18 +16,20 @@ namespace WebApi.Controllers
     {
         private readonly INotificationRepository _notificationRepository;
         private readonly IMapper _mapper;
+
         public NotificationsController(INotificationRepository notificationRepository, IMapper mapper)
         {
             _notificationRepository = notificationRepository;
             _mapper = mapper;
         }
+
         /// <summary>
         /// Get unread notifications for the current user.
         /// </summary>
-        /// <returns></returns>
         [HttpGet("unread")]
+        [ProducesResponseType(typeof(PaginatedList<NotificationResponseDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetUnread(
-    [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+            [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
         {
             page = Math.Max(page, 1);
             pageSize = Math.Clamp(pageSize, 1, 100);
@@ -42,17 +45,16 @@ namespace WebApi.Controllers
                 TotalCount = total
             });
         }
+
         /// <summary>
         /// Mark a notification as read for the current user.
         /// </summary>
-        /// <param name="id"></param>
         [HttpPut("{id}/read")]
+        [ProducesResponseType(typeof(MessageResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> MarkAsRead(Guid id)
         {
             await _notificationRepository.MarkAsReadAsync(id, GetCurrentUserId());
-            return Ok(new { message = "تم تحديد الإشعار كمقروء." });
+            return Ok(new MessageResponseDto { Message = "تم تحديد الإشعار كمقروء." });
         }
-
-
     }
 }

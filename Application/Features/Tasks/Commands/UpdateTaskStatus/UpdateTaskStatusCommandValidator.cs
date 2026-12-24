@@ -9,7 +9,6 @@ namespace Application.Features.Tasks.Commands.UpdateTaskStatus
     {
         public UpdateTaskStatusCommandValidator()
         {
-            RuleFor(x => x.Id).NotEmpty();
             RuleFor(x => x.NewStatus).IsInEnum();
         }
     }

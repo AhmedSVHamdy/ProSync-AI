@@ -9,7 +9,6 @@ namespace Core.Domain.Features.Projects.Commands.Create_PullRequest
     {
         public AttachPullRequestCommandValidator()
         {
-            RuleFor(x => x.Id).NotEmpty();
             RuleFor(x => x.PullRequestUrl)
                 .NotEmpty().WithMessage("رابط الـ Pull Request مطلوب.")
                 .Must(BeAValidUrl).WithMessage("رابط غير صالح.");

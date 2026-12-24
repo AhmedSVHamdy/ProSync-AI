@@ -9,7 +9,6 @@ namespace Application.Features.Tasks.Commands.ReassignTask
     {
         public ReassignTaskCommandValidator()
         {
-            RuleFor(x => x.Id).NotEmpty();
             RuleFor(x => x.NewAssigneeId).NotEmpty();
         }
     }

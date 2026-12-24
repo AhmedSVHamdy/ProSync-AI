@@ -1,8 +1,10 @@
-﻿using Application.Features.Sprints.Queries.GetSprints;
+﻿using Application.Common.Model;
+using Application.Features.Sprints.Queries.GetSprints;
 //using Application.Features.Tasks.Commands.BreakdownProjectTasks;
 using Application.Features.Tasks.Commands.CreateTaskItem;
 using Application.Features.Tasks.Commands.ReassignTask;
 using Application.Features.Tasks.Commands.UpdateTaskStatus;
+using Application.Features.Tasks.Dto;
 using Application.Features.Tasks.Queries.GetTasks;
 using Core.Domain.Features.Projects.Commands.Create_PullRequest;
 using MediatR;
@@ -32,6 +34,7 @@ namespace WebApi.Controllers
         /// <returns>Returns the created task item result.</returns>
         [HttpPost]
         [Authorize(Roles = "Owner,Admin")]
+        [ProducesResponseType(typeof(TaskItemResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> Create([FromBody] CreateTaskItemCommand command)
         {
             command.TenantId = GetCurrentTenantId();
@@ -46,6 +49,7 @@ namespace WebApi.Controllers
         /// <returns>Returns the updated task item result.</returns>
         /// <returns></returns>
         [HttpPut("{id}/status")]
+        [ProducesResponseType(typeof(TaskItemResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> UpdateStatus(Guid id, [FromBody] UpdateTaskStatusCommand command)
         {
             command.Id = id;
@@ -61,6 +65,7 @@ namespace WebApi.Controllers
         /// <param name="command">Pull request details to attach.</param>
         /// <returns>Returns the task item with the attached pull request.</returns>
         [HttpPut("{id}/pull-request")]
+        [ProducesResponseType(typeof(TaskItemResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> AttachPullRequest(Guid id, [FromBody] AttachPullRequestCommand command)
         {
             command.Id = id;
@@ -73,6 +78,8 @@ namespace WebApi.Controllers
         /// <param name="projectId">The project identifier.</param>
         /// <returns>Returns a list of task items belonging to the project.</returns>
         [HttpGet("project/{projectId}")]
+        // الرد قايمة مقسّمة (Items + TotalCount + PageNumber)، مش مهمة واحدة
+        [ProducesResponseType(typeof(PaginatedList<TaskItemResponseDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetByProject(
             Guid projectId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
@@ -84,21 +91,6 @@ namespace WebApi.Controllers
             return Ok(result);
         }
        
-
-        /// <summary>
-        /// Breaks down project work into task items according to the provided breakdown command.
-        /// </summary>
-        /// <param name="command">Details for breaking down the project into tasks.</param>
-        /// <returns>Returns the result of the breakdown operation.</returns>
-        //[HttpPost("breakdown")]
-        //[Authorize(Roles = "Owner,Admin")]
-        //public async Task<IActionResult> BreakdownProjectTasks([FromBody] BreakdownProjectTasksCommand command)
-        //{
-        //    command.TenantId = GetCurrentTenantId();
-        //    command.RequestedByUserId = GetCurrentUserId();
-        //    var result = await _mediator.Send(command);
-        //    return Ok(result);
-        //}
         /// <summary>
         /// Reassigns a task item to a new assignee.
         /// </summary>
@@ -107,6 +99,7 @@ namespace WebApi.Controllers
         /// <returns></returns>
         [HttpPut("{id}/reassign")]
         [Authorize(Roles = "Owner,Admin")]
+        [ProducesResponseType(typeof(TaskItemResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> Reassign(Guid id, [FromBody] ReassignTaskCommand command)
         {
             command.Id = id;

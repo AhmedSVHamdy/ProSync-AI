@@ -1,4 +1,6 @@
-﻿using Application.Features.Admin.ServiceContracts;
+﻿using Application.Common.Model;
+using Application.Features.Admin.ServiceContracts;
+using Application.Features.Authentication.Dtos;
 using Domain.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,7 +13,6 @@ namespace WebApi.Controllers
     [Route("api/admin/users")]
     [Authorize(Roles = "Owner,Admin")]
     [EnableRateLimiting("auth")]
-
     public class AdminController : BaseApiController
     {
         private readonly IAdminUserService _adminUserService;
@@ -22,10 +23,10 @@ namespace WebApi.Controllers
         }
 
         /// <summary>
-        /// list all users in the tenant. Only users with the "Owner" or "Admin" role can access this endpoint.
+        /// Lists all users in the tenant. Only users with the "Owner" or "Admin" role can access this endpoint.
         /// </summary>
-        /// <returns></returns>
         [HttpGet]
+        [ProducesResponseType(typeof(List<UserProfileResponseDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetAllUsers()
         {
             var adminUserId = GetCurrentUserId();
@@ -34,43 +35,39 @@ namespace WebApi.Controllers
         }
 
         /// <summary>
-        /// activate a user account. Only users with the "Owner" or "Admin" role can access this endpoint.
+        /// Deactivates the specified user account on behalf of the currently authenticated admin.
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         [HttpPut("{userId}/deactivate")]
+        [ProducesResponseType(typeof(MessageResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> DeactivateUser(Guid userId)
         {
             var adminUserId = GetCurrentUserId();
             await _adminUserService.DeactivateUserAsync(adminUserId, userId);
-            return Ok(new { message = "تم تعطيل الحساب بنجاح." });
+            return Ok(new MessageResponseDto { Message = "تم تعطيل الحساب بنجاح." });
         }
 
         /// <summary>
-        /// activate a user account. Only users with the "Owner" or "Admin" role can access this endpoint.
+        /// Activates a user account. Only users with the "Owner" or "Admin" role can access this endpoint.
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         [HttpPut("{userId}/activate")]
+        [ProducesResponseType(typeof(MessageResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> ActivateUser(Guid userId)
         {
             var adminUserId = GetCurrentUserId();
             await _adminUserService.ActivateUserAsync(adminUserId, userId);
-            return Ok(new { message = "تم تفعيل الحساب بنجاح." });
+            return Ok(new MessageResponseDto { Message = "تم تفعيل الحساب بنجاح." });
         }
 
         /// <summary>
-        /// change a user's role. Only users with the "Owner" or "Admin" role can access this endpoint.
+        /// Changes a user's role. Only users with the "Owner" or "Admin" role can access this endpoint.
         /// </summary>
-        /// <param name="userId"></param>
-        /// <param name="newRole"></param>
-        /// <returns></returns>
         [HttpPut("{userId}/role")]
+        [ProducesResponseType(typeof(MessageResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> ChangeUserRole(Guid userId, [FromQuery] UserRole newRole)
         {
             var adminUserId = GetCurrentUserId();
             await _adminUserService.ChangeUserRoleAsync(adminUserId, userId, newRole);
-            return Ok(new { message = "تم تغيير دور المستخدم بنجاح." });
+            return Ok(new MessageResponseDto { Message = "تم تغيير دور المستخدم بنجاح." });
         }
 
         private Guid GetCurrentUserId()

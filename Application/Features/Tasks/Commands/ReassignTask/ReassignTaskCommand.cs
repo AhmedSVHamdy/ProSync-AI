@@ -9,6 +9,7 @@ namespace Application.Features.Tasks.Commands.ReassignTask
 {
     public class ReassignTaskCommand : IRequest<TaskItemResponseDto>
     {
+        [JsonIgnore]
         public Guid Id { get; set; }
         public Guid NewAssigneeId { get; set; }
 

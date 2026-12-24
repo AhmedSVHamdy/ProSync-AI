@@ -1,5 +1,7 @@
 ﻿using Application.Features.AiTasks.Commands.AiTasks.ConfirmBreakdown;
 using Application.Features.AiTasks.Commands.AiTasks.PreviewBreakdown;
+using Application.Features.AiTasks.Dtos;
+using Application.Features.Tasks.Dto;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -26,6 +28,7 @@ namespace WebApi.Controllers
         /// <returns>A successful response containing the generated breakdown preview.</returns>
         [HttpPost("breakdown/preview")]
         [Authorize(Roles = "Owner,Admin")]
+        [ProducesResponseType(typeof(ProjectPlanDto), StatusCodes.Status200OK)]
 
         public async Task<IActionResult> PreviewBreakdown([FromBody] PreviewBreakdownCommand command)
         {
@@ -40,6 +43,7 @@ namespace WebApi.Controllers
         /// <returns>A successful response containing the confirmed breakdown result.</returns>
         [HttpPost("breakdown/confirm")]
         [Authorize(Roles = "Owner,Admin")]
+        [ProducesResponseType(typeof(List<TaskItemResponseDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> ConfirmBreakdown([FromBody] ConfirmBreakdownCommand command)
         {
             command.TenantId = GetCurrentTenantId();

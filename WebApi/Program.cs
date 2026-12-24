@@ -73,6 +73,7 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
+    // قواعد التحقق من التوكن (زي ما هي عندك)
     options.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuer = true,
@@ -86,7 +87,23 @@ builder.Services.AddAuthentication(options =>
             Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Secret"]!)),
 
         ValidateLifetime = true,
-        ClockSkew = TimeSpan.Zero   // مهم جداً، هشرحها تحت
+        ClockSkew = TimeSpan.Zero
+    };
+
+    // الجديد: SignalR في المتصفح بيبعت التوكن في الـ URL مش في الـ Header، فنقراه من هناك
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+            var path = context.HttpContext.Request.Path;
+
+            // نقبل التوكن من الـ URL لمسار الـ Hub بس، مش لأي Endpoint تاني
+            if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/SignalR/kanban"))
+                context.Token = accessToken;
+
+            return Task.CompletedTask;
+        }
     };
 });
 builder.Services.AddAuthorization();

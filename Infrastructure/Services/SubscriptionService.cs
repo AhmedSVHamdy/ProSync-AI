@@ -3,8 +3,6 @@ using Application.Features.Subscriptions.Dtos;
 using Application.Features.Subscriptions.ServiceContracts;
 using Domain.Subscriptions;
 using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Infrastructure.Services
 {
@@ -19,29 +17,30 @@ namespace Infrastructure.Services
             _cacheService = cacheService;
         }
 
+        private static string GetCacheKey(Guid tenantId) => $"subscription:v2:{tenantId}";
+
         public async Task<SubscriptionCacheDto> GetSubscriptionAsync(Guid tenantId)
         {
-            var cacheKey = $"subscription:{tenantId}";
+            var cacheKey = GetCacheKey(tenantId);
 
-            // الخطوة 1: هل موجودة في الكاش؟ (فاكر "المكتب في الغرفة"؟)
             var cached = await _cacheService.GetAsync<SubscriptionCacheDto>(cacheKey);
             if (cached is not null)
-            {
-                return cached;   // لقيناها في الكاش، رجّعها فوراً، من غير ما نروح للداتابيز خالص
-            }
+                return cached;
 
-            // الخطوة 2: مش موجودة؟ روح جيبها من الداتابيز (فاكر "المكتبة البعيدة"؟)
             var subscription = await _subscriptionRepository.GetByTenantIdAsync(tenantId)
                 ?? throw new InvalidOperationException("الاشتراك غير موجود.");
 
             var dto = new SubscriptionCacheDto
             {
+                Id = subscription.Id,
                 PlanTier = subscription.PlanTier,
                 MaxEmployees = subscription.MaxEmployees,
-                GitHubEnabled = subscription.GitHubEnabled
+                GitHubEnabled = subscription.GitHubEnabled,
+                MaxAiPlansPerMonth = subscription.MaxAiPlansPerMonth,
+                AiPlansUsed = subscription.AiPlansUsed,
+                AiUsagePeriodStart = subscription.AiUsagePeriodStart
             };
 
-            // الخطوة 3: خزّنها في الكاش عشان المرة الجاية (فاكر "حط نسخة على مكتبك"؟)
             await _cacheService.SetAsync(cacheKey, dto, TimeSpan.FromHours(1));
 
             return dto;
@@ -49,29 +48,31 @@ namespace Infrastructure.Services
 
         public async Task InvalidateCacheAsync(Guid tenantId)
         {
-            var cacheKey = $"subscription:{tenantId}";
-            await _cacheService.RemoveAsync(cacheKey);
+            await _cacheService.RemoveAsync(GetCacheKey(tenantId));
         }
 
         // يخصم حصة، ويرمي رسالة واضحة لو الحد خلص
         public async Task ConsumeAiQuotaAsync(Guid tenantId)
         {
-            // أول يوم في الشهر الحالي بتوقيت UTC
             var now = DateTime.UtcNow;
             var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
 
             var allowed = await _subscriptionRepository.TryConsumeAiQuotaAsync(tenantId, monthStart);
             if (!allowed)
             {
-                // بنجيب الباقة بس عشان نكتبها في الرسالة (ولو مفيش اشتراك هيرمي "الاشتراك غير موجود")
                 var subscription = await GetSubscriptionAsync(tenantId);
                 throw new InvalidOperationException(
                     $"وصلت للحد الشهري لخطط الذكاء الاصطناعي في باقة {subscription.PlanTier}. رقّي الباقة أو انتظر الشهر الجاي.");
             }
+
+            await InvalidateCacheAsync(tenantId);
         }
 
-        // يرجّع الحصة لو الـ AI فشل
-        public Task RefundAiQuotaAsync(Guid tenantId)
-            => _subscriptionRepository.RefundAiQuotaAsync(tenantId);
+        public async Task RefundAiQuotaAsync(Guid tenantId)
+        {
+            await _subscriptionRepository.RefundAiQuotaAsync(tenantId);
+            await InvalidateCacheAsync(tenantId);
+        }
+
     }
 }

@@ -18,147 +18,176 @@ namespace WebApi.Controllers
         {
             _authService = authService;
         }
+
         /// <summary>
-        /// Registers a new user and sends an OTP to their email for verification.
+        /// Registers a new user and workspace, then queues an OTP email for verification.
         /// </summary>
-        /// <param name="dto"></param>
-        /// <returns></returns>
+        /// <param name="dto">Registration details including workspace name.</param>
+        /// <returns>200 OK with <see cref="RegisterResponseDto"/> (no tokens issued yet).</returns>
         [HttpPost("register")]
+        [ProducesResponseType(typeof(RegisterResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> Register([FromBody] RegisterRequestDto dto)
         {
             var result = await _authService.RegisterAsync(dto);
             return Ok(result);
         }
+
         /// <summary>
         /// Verifies the OTP sent to the user's email during registration.
         /// </summary>
-        /// <param name="dto"></param>
-        /// <returns></returns>
+        /// <param name="dto">Email and OTP code.</param>
+        /// <returns>200 OK with <see cref="AuthActionResponseDto"/>.</returns>
         [HttpPost("verify-otp")]
+        [ProducesResponseType(typeof(AuthActionResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> VerifyOtp([FromBody] VerifyOtpRequestDto dto)
         {
             await _authService.VerifyOtpAsync(dto);
-            return Ok(new { message = "تم تفعيل بريدك الإلكتروني بنجاح." });
+            return Ok(new AuthActionResponseDto { Message = "تم تفعيل بريدك الإلكتروني بنجاح." });
         }
+
         /// <summary>
-        /// Resends the OTP to the user's email if they didn't receive it or if it expired.
+        /// Resends the OTP to the user's email if not yet verified.
         /// </summary>
-        /// <param name="dto"></param>
-        /// <returns></returns>
+        /// <param name="dto">User email address.</param>
+        /// <returns>200 OK with <see cref="AuthActionResponseDto"/>.</returns>
         [HttpPost("resend-otp")]
+        [ProducesResponseType(typeof(AuthActionResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> ResendOtp([FromBody] ResendOtpRequestDto dto)
         {
             await _authService.ResendOtpAsync(dto);
-            return Ok(new { message = "إذا كان بريدك الإلكتروني مسجلاً، فسيصلك كود تحقق جديد." });
+            return Ok(new AuthActionResponseDto
+            {
+                Message = "إذا كان بريدك الإلكتروني مسجلاً، فسيصلك كود تحقق جديد."
+            });
         }
+
         /// <summary>
-        /// Authenticates a user and returns an access token and refresh token upon successful login.
+        /// Authenticates a user and issues access and refresh tokens.
         /// </summary>
-        /// <param name="dto"></param>
-        /// <returns></returns>
+        /// <param name="dto">Login credentials.</param>
+        /// <returns>200 OK with <see cref="AuthResponseDto"/>.</returns>
         [HttpPost("login")]
+        [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> Login([FromBody] LoginRequestDto dto)
         {
             var result = await _authService.LoginAsync(dto);
             return Ok(result);
         }
+
         /// <summary>
-        /// Refreshes the access token using a valid refresh token.
+        /// Rotates and issues a new token pair using an expired access token and valid refresh token.
         /// </summary>
-        /// <param name="dto"></param>
-        /// <returns></returns>
+        /// <param name="dto">Current access token and refresh token.</param>
+        /// <returns>200 OK with <see cref="AuthResponseDto"/>.</returns>
         [HttpPost("refresh-token")]
+        [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequestDto dto)
         {
             var result = await _authService.RefreshTokenAsync(dto);
             return Ok(result);
         }
+
         /// <summary>
-        /// Logs out the user by invalidating the provided refresh token.
+        /// Logs out the current user by revoking the provided refresh token.
         /// </summary>
-        /// <param name="dto"></param>
-        /// <returns></returns>
+        /// <param name="dto">Refresh token to revoke.</param>
+        /// <returns>200 OK with <see cref="AuthActionResponseDto"/>.</returns>
         [HttpPost("logout")]
         [Authorize]
+        [ProducesResponseType(typeof(AuthActionResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> Logout([FromBody] RefreshTokenRequestDto dto)
         {
             var userId = GetCurrentUserId();
             await _authService.LogoutAsync(userId, dto.RefreshToken);
-            return Ok(new { message = "تم تسجيل الخروج بنجاح." });
+            return Ok(new AuthActionResponseDto { Message = "تم تسجيل الخروج بنجاح." });
         }
+
         /// <summary>
-        /// Initiates the password reset process by sending a reset code to the user's email if the email is registered.
+        /// Queues a password-reset OTP if the email belongs to an existing account.
         /// </summary>
-        /// <param name="dto"></param>
-        /// <returns></returns>
+        /// <param name="dto">Target email address.</param>
+        /// <returns>200 OK with <see cref="AuthActionResponseDto"/>.</returns>
         [HttpPost("forgot-password")]
+        [ProducesResponseType(typeof(AuthActionResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto dto)
         {
             await _authService.ForgotPasswordAsync(dto);
-            return Ok(new { message = "إذا كان بريدك الإلكتروني مسجلاً، فسيصلك كود إعادة تعيين كلمة المرور." });
+            return Ok(new AuthActionResponseDto
+            {
+                Message = "إذا كان بريدك الإلكتروني مسجلاً، فسيصلك كود إعادة تعيين كلمة المرور."
+            });
         }
+
         /// <summary>
-        /// Resets the user's password using the provided reset code and new password.
+        /// Resets the user's password after validating the OTP and revokes active refresh tokens.
         /// </summary>
-        /// <param name="dto"></param>
-        /// <returns></returns>
+        /// <param name="dto">Email, OTP code, and new password.</param>
+        /// <returns>200 OK with <see cref="AuthActionResponseDto"/>.</returns>
         [HttpPost("reset-password")]
+        [ProducesResponseType(typeof(AuthActionResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequestDto dto)
         {
             await _authService.ResetPasswordAsync(dto);
-            return Ok(new { message = "تم إعادة تعيين كلمة المرور بنجاح." });
+            return Ok(new AuthActionResponseDto { Message = "تم إعادة تعيين كلمة المرور بنجاح." });
         }
+
         /// <summary>
-        /// Changes the password for the currently authenticated user.
+        /// Changes the authenticated user's password and revokes all active refresh tokens.
         /// </summary>
-        /// <param name="dto"></param>
-        /// <returns></returns>
+        /// <param name="dto">Current and new password values.</param>
+        /// <returns>200 OK with <see cref="AuthActionResponseDto"/>.</returns>
         [HttpPost("change-password")]
         [Authorize]
+        [ProducesResponseType(typeof(AuthActionResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequestDto dto)
         {
             var userId = GetCurrentUserId();
             await _authService.ChangePasswordAsync(userId, dto);
-            return Ok(new { message = "تم تغيير كلمة المرور بنجاح." });
+            return Ok(new AuthActionResponseDto { Message = "تم تغيير كلمة المرور بنجاح." });
         }
+
         /// <summary>
-        /// Retrieves the details of the currently authenticated user.
+        /// Retrieves the profile of the currently authenticated user.
         /// </summary>
-        /// <returns></returns>
+        /// <returns>200 OK with <see cref="UserProfileResponseDto"/>.</returns>
         [HttpGet("me")]
         [Authorize]
+        [ProducesResponseType(typeof(UserProfileResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetMe()
         {
             var userId = GetCurrentUserId();
             var result = await _authService.GetMeAsync(userId);
             return Ok(result);
         }
+
         /// <summary>
-        /// Deletes the account of the currently authenticated user.
+        /// Soft-deletes and anonymizes the authenticated user's account after password verification.
         /// </summary>
-        /// <param name="dto"></param>
-        /// <returns></returns>
+        /// <param name="dto">Password confirmation.</param>
+        /// <returns>200 OK with <see cref="AuthActionResponseDto"/>.</returns>
         [HttpDelete("delete-account")]
         [Authorize]
+        [ProducesResponseType(typeof(AuthActionResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> DeleteAccount([FromBody] DeleteAccountRequestDto dto)
         {
             var userId = GetCurrentUserId();
             await _authService.DeleteAccountAsync(userId, dto);
-            return Ok(new { message = "تم حذف الحساب بنجاح." });
+            return Ok(new AuthActionResponseDto { Message = "تم حذف الحساب بنجاح." });
         }
+
         /// <summary>
-        /// Authenticates a user using their Google account. 
+        /// Authenticates or provisions a user via Google ID token and issues tokens.
         /// </summary>
-        /// <param name="dto"></param>
-        /// <returns></returns>
+        /// <param name="dto">Google authentication payload.</param>
+        /// <returns>200 OK with <see cref="AuthResponseDto"/>.</returns>
         [HttpPost("google-login")]
+        [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginRequestDto dto)
         {
             var result = await _authService.GoogleLoginAsync(dto);
             return Ok(result);
         }
 
-        // Method خاصة مشتركة، بتقرا الـ UserId من الـ JWT Claims بتاعة اليوزر المسجل دخول
         private Guid GetCurrentUserId()
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
@@ -171,4 +200,3 @@ namespace WebApi.Controllers
         }
     }
 }
-

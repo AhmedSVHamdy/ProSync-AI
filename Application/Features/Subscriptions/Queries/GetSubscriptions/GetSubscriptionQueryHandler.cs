@@ -22,10 +22,15 @@ namespace Application.Features.Subscriptions.Queries.GetSubscriptions
 
             return new SubscriptionResponseDto
             {
+                Id = cached.Id,
                 PlanTier = cached.PlanTier,
                 MaxEmployees = cached.MaxEmployees,
-                GitHubEnabled = cached.GitHubEnabled
+                GitHubEnabled = cached.GitHubEnabled,
+                MaxAiPlansPerMonth = cached.MaxAiPlansPerMonth,
+                AiPlansUsed = cached.AiPlansUsed,
+                AiUsagePeriodStart = cached.AiUsagePeriodStart
             };
         }
+
     }
 }

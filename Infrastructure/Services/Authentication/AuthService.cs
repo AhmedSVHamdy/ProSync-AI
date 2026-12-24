@@ -2,14 +2,10 @@
 using Application.Features.Authentication.Dtos;
 using Application.Features.Authentication.ServiceContracts;
 using AutoMapper;
-
-//using Core.Domain.Entities;
 using Core.ServiceContracts.Core.Application.Contracts.Services;
 using Domain.Authentication;
 using Domain.Subscriptions;
 using Domain.Tenants;
-
-//using Domain.Domain.Users;
 using Domain.Users;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
@@ -54,7 +50,7 @@ namespace Infrastructure.Services.Authentication
             _backgroundJobService = backgroundJobService;
         }
 
-        public async Task<AuthResponseDto> RegisterAsync(RegisterRequestDto dto)
+        public async Task<RegisterResponseDto> RegisterAsync(RegisterRequestDto dto)
         {
             var existingUser = await _userRepository.GetByEmailAsync(dto.Email);
             if (existingUser is not null)
@@ -104,12 +100,15 @@ namespace Infrastructure.Services.Authentication
             await _userRepository.AddTenantWithOwnerAsync(tenant, user, userSettings, subscription);
             _backgroundJobService.Enqueue<IEmailService>(x => x.SendOtpEmailAsync(user.Email, rawOtp));
 
-            return new AuthResponseDto
+            return new RegisterResponseDto
             {
                 UserName = user.Name,
                 Email = user.Email,
-                Role = user.Role
+                Role = user.Role,
+                RequiresEmailVerification = true,
+                Message = "تم إنشاء الحساب بنجاح. تم إرسال كود التحقق إلى بريدك الإلكتروني."
             };
+
         }
 
         public async Task VerifyOtpAsync(VerifyOtpRequestDto dto)

@@ -1,10 +1,9 @@
-﻿using Application.Features.Projects.Commands.CreateProject;
+﻿using Application.Common.Model;
+using Application.Features.Projects.Commands.CreateProject;
 using Application.Features.Projects.Commands.DeleteProject;
 using Application.Features.Projects.Commands.UpdateProject;
+using Application.Features.Projects.Dto;
 using Application.Features.Projects.Queries.GetProjects;
-
-//using Core.Application.Features.Projects.Commands.DeleteProject;
-//using Core.Application.Features.Projects.Queries.GetProjects;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -34,6 +33,8 @@ namespace WebApi.Controllers
         /// <returns></returns>
         [HttpPost]
         [Authorize(Roles = "Owner,Admin")]
+        [ProducesResponseType(typeof(ProjectResponseDto), StatusCodes.Status200OK)]
+
         public async Task<IActionResult> Create([FromBody] CreateProjectCommand command)
         {
             command.TenantId = GetCurrentTenantId();   // Method جديدة هنضيفها في BaseApiController
@@ -48,6 +49,8 @@ namespace WebApi.Controllers
         /// <returns></returns>
         [HttpPut("{id}")]
         [Authorize(Roles = "Owner,Admin")]
+        [ProducesResponseType(typeof(ProjectResponseDto), StatusCodes.Status200OK)]
+
         public async Task<IActionResult> Update(Guid id, [FromBody] UpdateProjectCommand command)
         {
             command.Id = id;
@@ -61,6 +64,7 @@ namespace WebApi.Controllers
         /// <returns></returns>
         [HttpDelete("{id}")]
         [Authorize(Roles = "Owner,Admin")]
+
         public async Task<IActionResult> Delete(Guid id)
         {
             await _mediator.Send(new DeleteProjectCommand { Id = id });
@@ -72,6 +76,8 @@ namespace WebApi.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet("{id}")]
+        [ProducesResponseType(typeof(ProjectResponseDto), StatusCodes.Status200OK)]
+
         public async Task<IActionResult> GetById(Guid id)
         {
             var result = await _mediator.Send(new GetProjectByIdQuery { Id = id });
@@ -82,6 +88,7 @@ namespace WebApi.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpGet]
+        [ProducesResponseType(typeof(PaginatedList<ProjectResponseDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
             var result = await _mediator.Send(new GetAllProjectsQuery
