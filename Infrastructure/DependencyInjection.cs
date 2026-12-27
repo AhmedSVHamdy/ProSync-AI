@@ -1,6 +1,7 @@
 ﻿using Application.Common.Interfaces;
 using Application.Common.MultiTenancy;
 using Application.Features.Admin.ServiceContracts;
+using Application.Features.AiTasks.ServiceContracts;
 using Application.Features.Authentication.ServiceContracts;
 using Application.Features.GitHub.ServiceContracts;
 using Application.Features.Invitations.ServiceContracts;
@@ -62,6 +63,13 @@ namespace Infrastructure
                 .UseRecommendedSerializerSettings()
                 // بيستخدم نفس الـ ConnectionString بتاع المشروع
                 .UseSqlServerStorage(configuration.GetConnectionString("DefaultConnection")));
+
+
+            services.AddHttpClient<IAiTaskBreakdownService, GeminiTaskBreakdownService>(client =>
+            {
+                client.Timeout = TimeSpan.FromMinutes(3); // أو حسب أقصى وقت مقبول للـ breakdown
+            });
+
 
             // تشغيل السيرفر الداخلي لـ Hangfire عشان يبدأ ينفذ المهام
             services.AddHangfireServer();

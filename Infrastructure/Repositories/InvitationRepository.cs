@@ -21,6 +21,7 @@ namespace Infrastructure.Repositories
         public async Task<Invitation?> GetPendingByTokenHashAsync(string tokenHash)
         {
             return await _dbSet
+                .IgnoreQueryFilters()
                 .FirstOrDefaultAsync(i => i.TokenHash == tokenHash && !i.IsAccepted && i.ExpiresAt > DateTime.UtcNow);
         }
     }

@@ -54,43 +54,40 @@ namespace WebApi.Controllers
         {
             command.Id = id;
             command.CurrentUserId = GetCurrentUserId();
-            command.CurrentUserRole = GetCurrentUserRole();   // Method جديدة محتاجين نضيفها
+            command.CurrentUserRole = GetCurrentUserRole();
             var result = await _mediator.Send(command);
             return Ok(result);
         }
-        /// <summary>
-        /// Attaches a pull request to the specified task item.
-        /// </summary>
-        /// <param name="id">The ID of the task to attach the pull request to.</param>
-        /// <param name="command">Pull request details to attach.</param>
-        /// <returns>Returns the task item with the attached pull request.</returns>
+
         [HttpPut("{id}/pull-request")]
         [ProducesResponseType(typeof(TaskItemResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> AttachPullRequest(Guid id, [FromBody] AttachPullRequestCommand command)
         {
             command.Id = id;
+            command.CurrentUserId = GetCurrentUserId();
+            command.CurrentUserRole = GetCurrentUserRole();
             var result = await _mediator.Send(command);
             return Ok(result);
         }
-        /// <summary>
-        /// Retrieves all task items for the specified project.
-        /// </summary>
-        /// <param name="projectId">The project identifier.</param>
-        /// <returns>Returns a list of task items belonging to the project.</returns>
+
         [HttpGet("project/{projectId}")]
-        // الرد قايمة مقسّمة (Items + TotalCount + PageNumber)، مش مهمة واحدة
         [ProducesResponseType(typeof(PaginatedList<TaskItemResponseDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetByProject(
             Guid projectId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
             var result = await _mediator.Send(new GetTasksByProjectQuery
-            { 
+            {
                 ProjectId = projectId,
                 Page = page,
-                PageSize = pageSize });
+                PageSize = pageSize,
+                TenantId = GetCurrentTenantId(),
+                CurrentUserId = GetCurrentUserId(),
+                CurrentUserRole = GetCurrentUserRole()
+            });
             return Ok(result);
         }
-       
+
+
         /// <summary>
         /// Reassigns a task item to a new assignee.
         /// </summary>

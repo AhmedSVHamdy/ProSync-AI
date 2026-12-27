@@ -12,5 +12,11 @@ namespace Core.Domain.Features.Projects.Commands.Create_PullRequest
         [JsonIgnore]
         public Guid Id { get; set; }
         public string PullRequestUrl { get; set; } = string.Empty;
+
+        [JsonIgnore]
+        public Guid CurrentUserId { get; set; }
+
+        [JsonIgnore]
+        public string CurrentUserRole { get; set; } = string.Empty;
     }
 }

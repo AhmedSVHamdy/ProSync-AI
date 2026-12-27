@@ -1,7 +1,4 @@
 ﻿using Domain.Common;
-
-
-//using Core.ServiceContracts;
 using System;
 using System.Collections.Generic;
 using System.Text;
