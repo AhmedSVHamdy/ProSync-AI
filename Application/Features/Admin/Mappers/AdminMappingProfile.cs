@@ -12,7 +12,8 @@ namespace Application.Features.Admin.Mappers
         public AdminMappingProfile()
         {
             CreateMap<User, UserProfileResponseDto>()
-                .ForMember(dest => dest.TenantName, opt => opt.MapFrom(src => src.Tenant.Name));
+                .ForMember(dest => dest.TenantName, opt => opt.MapFrom(src => src.Tenant.Name))
+                .ForMember(dest => dest.Specialty, opt => opt.MapFrom(src => src.Specialty));
         }
     }
 

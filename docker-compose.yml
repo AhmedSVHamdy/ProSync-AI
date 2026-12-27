@@ -88,16 +88,23 @@ services:
       Google__ClientId: ${GOOGLE_CLIENT_ID}
       GitHub__WebhookSecret: ${GITHUB_WEBHOOK_SECRET}
       Gemini__ApiKey: ${GEMINI_API_KEY}
-      EmailSettings__SmtpServer: smtp.gmail.com
-      EmailSettings__SmtpPort: "587"
-      EmailSettings__SenderName: ProSync
-      EmailSettings__SenderEmail: test@example.com
-      EmailSettings__SenderPassword: ${EMAIL_PASSWORD}
+      Gemini__Model : ${GEMINI_MODEL:-gemini-3.6-flash}
+      Gemini__FallbackModel : ${GEMINI_FALLBACK_MODEL:-gemini-2.5-flash}
+      EmailSettings__SmtpServer: "${EMAIL_SMTP_SERVER}"
+      EmailSettings__SmtpPort: "${EMAIL_SMTP_PORT}"
+      EmailSettings__SenderEmail: "${EMAIL_SENDER_EMAIL}"
+      EmailSettings__SenderName: "${EMAIL_SENDER_NAME}"
+      EmailSettings__SenderPassword: "${EMAIL_SENDER_PASSWORD}"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
       Serilog__WriteTo__1__Args__serverUrl: http://seq
       RateLimit__ApiPermitPerMinute: "100000"
       Cors__AllowedOrigins__0: "http://localhost:3000"
       Cors__AllowedOrigins__1: "http://localhost:5173"
+      ClientApp__BaseUrl: ${CLIENT_APP_BASE_URL:-http://localhost:5173}
+      AppSettings__FrontendUrl: ${CLIENT_APP_BASE_URL:-http://localhost:5173}
+
+
+     
 
 
 volumes:

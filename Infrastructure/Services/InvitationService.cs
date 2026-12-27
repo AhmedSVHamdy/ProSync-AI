@@ -83,7 +83,15 @@ namespace Infrastructure.Services
 
             await _invitationRepository.AddAsync(invitation);
 
-            var invitationLink = $"{_configuration["ClientApp:BaseUrl"]}/accept-invitation?token={rawToken}&email={dto.Email}";
+            var configuredBaseUrl = _configuration["ClientApp:BaseUrl"];
+            var baseUrl = (string.IsNullOrWhiteSpace(configuredBaseUrl)
+                ? "http://localhost:5173"
+                : configuredBaseUrl).TrimEnd('/');
+
+            var encodedToken = Uri.EscapeDataString(rawToken);
+            var encodedEmail = Uri.EscapeDataString(dto.Email);
+            var invitationLink = $"{baseUrl}/accept-invitation?token={encodedToken}&email={encodedEmail}";
+
             var tenantName = invitingUser.Tenant?.Name ?? string.Empty;
 
             await _emailService.SendInvitationEmailAsync(dto.Email, invitationLink, tenantName);

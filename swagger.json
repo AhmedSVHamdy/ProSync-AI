@@ -1812,7 +1812,7 @@
         "tags": [
           "UserSettings"
         ],
-        "summary": "Retrieves notification settings for the current user.\r\nReturns default enabled flags (`true`) if no settings record exists yet.",
+        "summary": "Retrieves notification settings for the current user.\nReturns default enabled flags (`true`) if no settings record exists yet.",
         "responses": {
           "200": {
             "description": "OK",

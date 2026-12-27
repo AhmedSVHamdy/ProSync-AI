@@ -51,14 +51,6 @@ namespace Application.Features.AiTasks.Commands.AiTasks.ConfirmBreakdown
             if (project is null || project.TenantId != request.TenantId)
                 throw new InvalidOperationException("المشروع غير موجود.");
 
-            // التأكد إن المدير بعت تاريخ بداية
-            if (request.StartDate == default)
-                throw new InvalidOperationException("حدد تاريخ بداية المشروع.");
-
-            // لازم يكون فيه سبرنتات، وكل واحد له مدة ومهام
-            if (request.Sprints.Count == 0 || request.Sprints.Any(s => s.DurationDays <= 0 || s.Tasks.Count == 0))
-                throw new InvalidOperationException("كل سبرنت لازم يكون له مدة ومهام.");
-
             // قوايم بنجمع فيها كل حاجة في الميموري قبل الحفظ
             var sprints = new List<Sprint>();
             var tasks = new List<TaskItem>();
@@ -91,13 +83,7 @@ namespace Application.Features.AiTasks.Commands.AiTasks.ConfirmBreakdown
                 // نلف على مهام السبرنت
                 foreach (var item in sprintDto.Tasks)
                 {
-                    // مفيش مهمة من غير مسؤول
-                    if (item.SuggestedAssigneeId is not Guid userId)
-                        throw new InvalidOperationException($"اختر مسؤولاً للمهمة '{item.Title}'.");
-
-                    // مفيش مهمة من غير ساعات
-                    if (item.EstimatedHours <= 0)
-                        throw new InvalidOperationException($"حدد ساعات للمهمة '{item.Title}'.");
+                    var userId = item.SuggestedAssigneeId!.Value;
 
                     // لو الموظف لسه ما اتجابش: هاته واتأكد إنه من نفس الشركة ومفعّل
                     if (!users.TryGetValue(userId, out var user))
