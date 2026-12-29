@@ -85,5 +85,47 @@ namespace Infrastructure.Repositories
                 .AsNoTracking()                                          // قراءة بس، أسرع
                 .Where(u => u.TenantId == tenantId && u.IsActive)        // نفس الشركة ومفعّل
                 .ToListAsync(ct);
+        public override async Task DeleteAsync(User user)
+        {
+            var hasAssignedTasks = await _context.TaskItems
+    .AnyAsync(t => t.AssigneeId == user.Id);
+
+            var hasProjectMemberships = await _context.ProjectMembers
+                .AnyAsync(pm => pm.UserId == user.Id);
+
+            if (hasAssignedTasks || hasProjectMemberships)
+            {
+                throw new InvalidOperationException(
+                    "لا يمكن حذف هذا المستخدم لارتباطه بمهام أو عضوية في مشاريع حالية. قم بإزالته من المشاريع والمهام أولاً.");
+            }
+
+
+            var strategy = _context.Database.CreateExecutionStrategy();
+
+            await strategy.ExecuteAsync(async () =>
+            {
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+                try
+                {
+                    await _context.Database.ExecuteSqlInterpolatedAsync(
+                        $"DELETE FROM [dbo].[RefreshTokens] WHERE [UserId] = {user.Id}");
+
+                    await _context.Database.ExecuteSqlInterpolatedAsync(
+                        $"DELETE FROM [dbo].[UserSettings] WHERE [UserId] = {user.Id}");
+
+                    _dbSet.Remove(user);
+                    await _context.SaveChangesAsync();
+
+                    await transaction.CommitAsync();
+                }
+                catch
+                {
+                    await transaction.RollbackAsync();
+                    throw;
+                }
+            });
+        }
+
+
     }
 }

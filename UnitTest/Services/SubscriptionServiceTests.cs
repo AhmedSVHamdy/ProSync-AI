@@ -7,6 +7,8 @@ using Moq;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Threading.Tasks;
+using Xunit;
 
 namespace UnitTest.Services
 {
@@ -30,7 +32,7 @@ namespace UnitTest.Services
         public async Task GetSubscriptionAsync_WhenCacheHit_ReturnsFromCacheWithoutHittingDatabase()
         {
             var tenantId = Guid.NewGuid();
-            var cacheKey = $"subscription:{tenantId}";
+            var cacheKey = $"subscription:v2:{tenantId}";
 
             var cachedDto = new SubscriptionCacheDto
             {
@@ -39,7 +41,6 @@ namespace UnitTest.Services
                 GitHubEnabled = true
             };
 
-            // فاكر ده بالظبط "المكتب اللي في الغرفة"؟ الكاش موجود فيه القيمة بالفعل
             _cacheServiceMock
                 .Setup(c => c.GetAsync<SubscriptionCacheDto>(cacheKey))
                 .ReturnsAsync(cachedDto);
@@ -48,7 +49,6 @@ namespace UnitTest.Services
 
             result.Should().BeEquivalentTo(cachedDto);
 
-            // التأكيد الأهم: الداتابيز ما اتلمستش خالص، لأن الكاش كان كفاية
             _subscriptionRepositoryMock.Verify(r => r.GetByTenantIdAsync(It.IsAny<Guid>()), Times.Never);
         }
 
@@ -56,7 +56,7 @@ namespace UnitTest.Services
         public async Task GetSubscriptionAsync_WhenCacheMiss_FetchesFromDatabaseAndCachesResult()
         {
             var tenantId = Guid.NewGuid();
-            var cacheKey = $"subscription:{tenantId}";
+            var cacheKey = $"subscription:v2:{tenantId}";
 
             var subscriptionFromDb = new Subscription
             {
@@ -67,7 +67,6 @@ namespace UnitTest.Services
                 GitHubEnabled = false
             };
 
-            // فاكر "المكتبة البعيدة"؟ الكاش فاضي (null)، فالكود لازم يروح للداتابيز
             _cacheServiceMock
                 .Setup(c => c.GetAsync<SubscriptionCacheDto>(cacheKey))
                 .ReturnsAsync((SubscriptionCacheDto?)null);
@@ -81,10 +80,8 @@ namespace UnitTest.Services
             result.PlanTier.Should().Be("Free");
             result.MaxEmployees.Should().Be(5);
 
-            // نتأكد إن الداتابيز فعلاً اتلمست (لأن الكاش كان فاضي)
             _subscriptionRepositoryMock.Verify(r => r.GetByTenantIdAsync(tenantId), Times.Once);
 
-            // ونتأكد إن النتيجة اتخزنت في الكاش للمرة الجاية (فاكر "حط نسخة على مكتبك"؟)
             _cacheServiceMock.Verify(
                 c => c.SetAsync(cacheKey, It.IsAny<SubscriptionCacheDto>(), It.IsAny<TimeSpan>()),
                 Times.Once);
@@ -112,9 +109,8 @@ namespace UnitTest.Services
         [Fact]
         public async Task InvalidateCacheAsync_RemovesCorrectCacheKey()
         {
-            // فاكر ده أهم استخدام حقيقي شفناه بعنينا؟ لما رقّينا الباقة، الكاش القديم لازم يتمسح فوراً
             var tenantId = Guid.NewGuid();
-            var expectedCacheKey = $"subscription:{tenantId}";
+            var expectedCacheKey = $"subscription:v2:{tenantId}";
 
             await _subscriptionService.InvalidateCacheAsync(tenantId);
 

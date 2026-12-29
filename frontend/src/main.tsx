@@ -24,6 +24,11 @@ function Guard({ children }: { children: React.ReactNode }) {
   if (loading) return <div className="auth-loading"><span className="spinner" /> Loading ProSync…</div>;
   return user ? children : <Navigate to="/login" replace />;
 }
+function ManagerOnly({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const role = user?.role?.toLowerCase();
+  return role === 'owner' || role === 'admin' ? children : <Navigate to="/" replace />;
+}
 function App() {
   return <PreferencesProvider><AuthProvider><Routes>
     <Route path="/login" element={<Login />} /><Route path="/register" element={<Register />} />
@@ -33,7 +38,7 @@ function App() {
     <Route element={<Guard><Layout /></Guard>}>
       <Route index element={<DashboardPage />} /><Route path="/projects" element={<ProjectsPage />} />
       <Route path="/tasks" element={<TasksPage />} /><Route path="/board" element={<KanbanPage />} />
-      <Route path="/ai-planning" element={<AiPlanningPage />} /><Route path="/notifications" element={<NotificationsPage />} />
+      <Route path="/ai-planning" element={<ManagerOnly><AiPlanningPage /></ManagerOnly>} /><Route path="/notifications" element={<NotificationsPage />} />
       <Route path="/team" element={<TeamPage />} /><Route path="/settings" element={<SettingsPage />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />

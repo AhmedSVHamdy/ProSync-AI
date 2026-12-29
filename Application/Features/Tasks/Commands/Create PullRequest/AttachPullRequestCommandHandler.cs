@@ -6,15 +6,17 @@ using Domain.Projects;
 using Domain.Tasks;
 using Domain.Users;
 using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using System.Text.RegularExpressions;
 using TaskStatus = Domain.Tasks.TaskStatus;
 
 namespace Core.Domain.Features.Projects.Commands.Create_PullRequest
 {
     public class AttachPullRequestCommandHandler : IRequestHandler<AttachPullRequestCommand, TaskItemResponseDto>
     {
+        private static readonly Regex GitHubPrRegex = new(
+            @"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/\d+/?$",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
         private readonly ITaskItemRepository _taskItemRepository;
         private readonly IProjectRepository _projectRepository;
         private readonly IUserRepository _userRepository;
@@ -40,7 +42,22 @@ namespace Core.Domain.Features.Projects.Commands.Create_PullRequest
             var task = await _taskItemRepository.GetByIdWithAssigneeAsync(request.Id)
                 ?? throw new InvalidOperationException("المهمة غير موجودة.");
 
-            task.PullRequestUrl = request.PullRequestUrl;
+            var isOwnerOrAdmin =
+                string.Equals(request.CurrentUserRole, UserRole.Owner.ToString(), StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(request.CurrentUserRole, UserRole.Admin.ToString(), StringComparison.OrdinalIgnoreCase);
+
+            if (task.AssigneeId != request.CurrentUserId && !isOwnerOrAdmin)
+                throw new UnauthorizedAccessException("لا يمكنك إرفاق Pull Request لمهمة غير معيّنة لك.");
+
+            if (task.Status == TaskStatus.Done)
+                throw new InvalidOperationException("لا يمكن إرفاق Pull Request لمهمة مكتملة (Done).");
+
+            var trimmedUrl = request.PullRequestUrl.Trim();
+            if (!GitHubPrRegex.IsMatch(trimmedUrl))
+                throw new InvalidOperationException("يجب إدخال رابط Pull Request صحيح على GitHub.");
+
+            var previousStatus = task.Status;
+            task.PullRequestUrl = trimmedUrl;
             task.Status = TaskStatus.Review;
             task.LastActivityAt = DateTime.UtcNow;
 
@@ -63,20 +80,23 @@ namespace Core.Domain.Features.Projects.Commands.Create_PullRequest
 
             await _taskNotifier.NotifyTaskStatusChangedAsync(task.ProjectId, responseDto);
 
-            // فاكر مين المفروض ياخد الإشعار هنا؟ مش الموظف، لكن مدراء المشروع (Owner/Admin)
-            var project = await _projectRepository.GetByIdAsync(task.ProjectId);
-            var teamMembers = await _userRepository.GetAllByTenantIdAsync(task.TenantId);
-            var managers = teamMembers.Where(u => u.Role == UserRole.Owner.ToString() || u.Role == UserRole.Admin.ToString());
-
-            foreach (var manager in managers)
+            if (previousStatus != TaskStatus.Review)
             {
-                await _notificationService.CreateNotificationAsync(
-                    userId: manager.Id,
-                    tenantId: task.TenantId,
-                    type: NotificationType.PullRequestMerged,   // فاكرها من الـ Enum اللي عملناه بدري؟
-                    title: "طلب مراجعة كود جديد",
-                    message: $"قام {task.Assignee.Name} برفع Pull Request للمهمة '{task.Title}'، بانتظار المراجعة.",
-                    taskItemId: task.Id);
+                var project = await _projectRepository.GetByIdAsync(task.ProjectId);
+                var teamMembers = await _userRepository.GetAllByTenantIdAsync(task.TenantId);
+                var managers = teamMembers.Where(u =>
+                    u.Role == UserRole.Owner.ToString() || u.Role == UserRole.Admin.ToString());
+
+                foreach (var manager in managers)
+                {
+                    await _notificationService.CreateNotificationAsync(
+                        userId: manager.Id,
+                        tenantId: task.TenantId,
+                        type: NotificationType.PullRequestMerged,
+                        title: "طلب مراجعة كود جديد",
+                        message: $"قام {task.Assignee.Name} برفع Pull Request للمهمة '{task.Title}'، بانتظار المراجعة.",
+                        taskItemId: task.Id);
+                }
             }
 
             return responseDto;

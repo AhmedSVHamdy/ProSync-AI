@@ -10,6 +10,9 @@ using Moq;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Xunit;
 
 namespace UnitTest.Handlers.TaskItems
 {
@@ -42,6 +45,7 @@ namespace UnitTest.Handlers.TaskItems
         public async Task Handle_WithValidPrUrl_NotifiesManagers()
         {
             var tenantId = Guid.NewGuid();
+            var assigneeId = Guid.NewGuid();
             var managerId = Guid.NewGuid();
 
             var task = new TaskItem
@@ -49,8 +53,8 @@ namespace UnitTest.Handlers.TaskItems
                 Id = Guid.NewGuid(),
                 TenantId = tenantId,
                 ProjectId = Guid.NewGuid(),
-                AssigneeId = Guid.NewGuid(),
-                Assignee = new User { Name = "أحمد" },
+                AssigneeId = assigneeId,
+                Assignee = new User { Id = assigneeId, Name = "أحمد" },
                 Status = Domain.Tasks.TaskStatus.InProgress,
                 PullRequestUrl = string.Empty
             };
@@ -58,10 +62,18 @@ namespace UnitTest.Handlers.TaskItems
             var command = new AttachPullRequestCommand
             {
                 Id = task.Id,
-                PullRequestUrl = "https://github.com/test/repo/pull/1"
+                PullRequestUrl = "https://github.com/test/repo/pull/1",
+                CurrentUserId = assigneeId,
+                CurrentUserRole = UserRole.Member.ToString()
             };
 
-            var manager = new User { Id = managerId, TenantId = tenantId, Role = UserRole.Admin.ToString(), Name = "المدير" };
+            var manager = new User
+            {
+                Id = managerId,
+                TenantId = tenantId,
+                Role = UserRole.Admin.ToString(),
+                Name = "المدير"
+            };
 
             _taskItemRepositoryMock.Setup(r => r.GetByIdWithAssigneeAsync(task.Id)).ReturnsAsync(task);
             _userRepositoryMock.Setup(r => r.GetAllByTenantIdAsync(tenantId)).ReturnsAsync(new List<User> { manager });

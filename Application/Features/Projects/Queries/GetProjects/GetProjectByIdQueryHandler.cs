@@ -1,10 +1,8 @@
 ﻿using Application.Features.Projects.Dto;
 using AutoMapper;
 using Domain.Projects;
+using Domain.Users;
 using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Application.Features.Projects.Queries.GetProjects
 {
@@ -23,6 +21,19 @@ namespace Application.Features.Projects.Queries.GetProjects
         {
             var project = await _projectRepository.GetByIdAsync(request.Id)
                 ?? throw new InvalidOperationException("المشروع غير موجود.");
+
+            var isOwnerOrAdmin =
+                string.Equals(request.CurrentUserRole, UserRole.Owner.ToString(), StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(request.CurrentUserRole, UserRole.Admin.ToString(), StringComparison.OrdinalIgnoreCase);
+
+            if (!isOwnerOrAdmin && request.CurrentUserId != Guid.Empty)
+            {
+                var hasAccess = await _projectRepository.IsUserAssignedToProjectAsync(
+                    project.Id, request.CurrentUserId, cancellationToken);
+
+                if (!hasAccess)
+                    throw new UnauthorizedAccessException("ليس لديك صلاحية الوصول إلى هذا المشروع.");
+            }
 
             return _mapper.Map<ProjectResponseDto>(project);
         }

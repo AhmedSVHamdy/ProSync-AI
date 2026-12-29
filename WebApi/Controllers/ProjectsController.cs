@@ -77,15 +77,21 @@ namespace WebApi.Controllers
         /// <returns></returns>
         [HttpGet("{id}")]
         [ProducesResponseType(typeof(ProjectResponseDto), StatusCodes.Status200OK)]
-
         public async Task<IActionResult> GetById(Guid id)
         {
-            var result = await _mediator.Send(new GetProjectByIdQuery { Id = id });
+            var result = await _mediator.Send(new GetProjectByIdQuery
+            {
+                Id = id,
+                CurrentUserId = GetCurrentUserId(),
+                CurrentUserRole = GetCurrentUserRole()
+            });
             return Ok(result);
         }
         /// <summary>
-        /// Get all projects for the current tenant.
+        /// Get All Project
         /// </summary>
+        /// <param name="page"></param>
+        /// <param name="pageSize"></param>
         /// <returns></returns>
         [HttpGet]
         [ProducesResponseType(typeof(PaginatedList<ProjectResponseDto>), StatusCodes.Status200OK)]
@@ -94,10 +100,30 @@ namespace WebApi.Controllers
             var result = await _mediator.Send(new GetAllProjectsQuery
             {
                 TenantId = GetCurrentTenantId(),
+                CurrentUserId = GetCurrentUserId(),
+                CurrentUserRole = GetCurrentUserRole(),
                 Page = page,
                 PageSize = pageSize
             });
             return Ok(result);
         }
+        /// <summary>
+        /// Get members assigned to a specific project (name, role, specialization).
+        /// </summary>
+        [HttpGet("{id:guid}/members")]
+        [ProducesResponseType(typeof(List<ProjectMemberDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetMembers(Guid id)
+        {
+            var result = await _mediator.Send(new GetProjectMembersQuery
+            {
+                ProjectId = id,
+                TenantId = GetCurrentTenantId(),
+                CurrentUserId = GetCurrentUserId(),
+                CurrentUserRole = GetCurrentUserRole()
+            });
+            return Ok(result);
+        }
+
+
     }
 }
