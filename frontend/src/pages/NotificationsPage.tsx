@@ -10,7 +10,7 @@ export function NotificationsPage() {
   const { t } = usePreferences();
   const [page, setPage] = useState(1);
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ['notifications', page], queryFn: async () => (await notificationsApi.list(page)).data as Page<Notification> });
+  const query = useQuery({ queryKey: ['notifications', page], queryFn: async () => (await notificationsApi.list(page)).data as Page<Notification>, refetchInterval: 15000 });
   const markRead = useMutation({ mutationFn: (id: string) => notificationsApi.read(id), onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['notifications'] }); } });
   const formatDate = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
   return <>

@@ -80,5 +80,20 @@ namespace WebApi.Controllers
 
             return userId;
         }
+        /// <summary>
+        /// Permanently deletes a user account from the database. Only Owner or Admin can perform this action.
+        /// </summary>
+        [HttpDelete("{userId:guid}")]
+        [ProducesResponseType(typeof(MessageResponseDto), StatusCodes.Status200OK)]
+        public async Task<IActionResult> DeleteUser(Guid userId)
+        {
+            var adminUserId = GetCurrentUserId();
+            if (userId == adminUserId)
+                return BadRequest(new MessageResponseDto { Message = "لا يمكنك حذف حسابك الحالي." });
+
+            await _adminUserService.DeleteUserPermanentlyAsync(adminUserId, userId);
+            return Ok(new MessageResponseDto { Message = "تم حذف المستخدم نهائياً بنجاح." });
+        }
+
     }
 }

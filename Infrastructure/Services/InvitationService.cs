@@ -6,12 +6,12 @@ using Application.Features.Invitations.ServiceContracts;
 using Application.Features.Subscriptions.ServiceContracts;
 using Core.ServiceContracts.Core.Application.Contracts.Services;
 using Domain.Invitations;
+using Domain.Projects;
 using Domain.Users;
 using Infrastructure.Helpers;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Security.Cryptography;
-using static Infrastructure.Services.Authentication.TokenService;
 
 namespace Infrastructure.Services
 {
@@ -25,6 +25,9 @@ namespace Infrastructure.Services
         private readonly IConfiguration _configuration;
         private readonly IUserSettingsRepository _userSettingsRepository;
         private readonly ISubscriptionService _subscriptionService;
+        private readonly IProjectRepository _projectRepository; 
+
+        // الخطوة 5: أضف هنا الـ repository الخاص بالمشاريع / عضوية المشروع (مثلاً IProjectRepository)
 
         public InvitationService(
             IInvitationRepository invitationRepository,
@@ -34,7 +37,8 @@ namespace Infrastructure.Services
             ITokenIssuerService tokenIssuerService,
             IConfiguration configuration,
             IUserSettingsRepository userSettingsRepository,
-            ISubscriptionService subscriptionService)
+            ISubscriptionService subscriptionService,
+            IProjectRepository projectRepository)
         {
             _invitationRepository = invitationRepository;
             _userRepository = userRepository;
@@ -44,6 +48,7 @@ namespace Infrastructure.Services
             _configuration = configuration;
             _userSettingsRepository = userSettingsRepository;
             _subscriptionService = subscriptionService;
+            _projectRepository = projectRepository;
         }
 
         public async Task InviteUserAsync(Guid invitedByUserId, InviteUserRequestDto dto)
@@ -64,6 +69,14 @@ namespace Infrastructure.Services
                     $"وصلت لحد الموظفين المسموح به في باقتك الحالية ({subscription.MaxEmployees}). يرجى الترقية لدعوة المزيد.");
             }
 
+            if (dto.ProjectId.HasValue)
+            {
+                var project = await _projectRepository.GetByIdAsync(dto.ProjectId.Value);
+                if (project is null || project.TenantId != invitingUser.TenantId)
+                    throw new InvalidOperationException("المشروع غير موجود أو لا يتبع مساحة العمل الحالية.");
+            }
+
+
             var rawToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
             var tokenHash = TokenHasher.HashDeterministic(rawToken);
 
@@ -74,6 +87,8 @@ namespace Infrastructure.Services
                 Email = dto.Email,
                 Role = dto.Role,
                 Specialty = dto.Specialty,
+                ProjectId = dto.ProjectId,
+                RepositoryUrl = dto.RepositoryUrl,
                 TokenHash = tokenHash,
                 ExpiresAt = DateTime.UtcNow.AddDays(3),
                 IsAccepted = false,
@@ -94,7 +109,7 @@ namespace Infrastructure.Services
 
             var tenantName = invitingUser.Tenant?.Name ?? string.Empty;
 
-            await _emailService.SendInvitationEmailAsync(dto.Email, invitationLink, tenantName);
+            await _emailService.SendInvitationEmailAsync(dto.Email, invitationLink, tenantName, dto.RepositoryUrl);
         }
 
         public async Task<AuthResponseDto> AcceptInvitationAsync(AcceptInvitationRequestDto dto)
@@ -128,6 +143,24 @@ namespace Infrastructure.Services
             };
 
             await _userSettingsRepository.AddAsync(userSettings);
+
+            // الخطوة 5: ربط العضو بالمشروع لو الدعوة مرتبطة بـ ProjectId
+            if (invitation.ProjectId.HasValue)
+            {
+                var isAssigned = await _projectRepository.IsUserAssignedToProjectAsync(
+                    invitation.ProjectId.Value,
+                    newUser.Id);
+
+                if (!isAssigned)
+                {
+                    await _projectRepository.AddMemberAsync(
+                        invitation.ProjectId.Value,
+                        newUser.Id,
+                        invitation.TenantId);
+                }
+
+            }
+
 
             invitation.IsAccepted = true;
             await _invitationRepository.UpdateAsync(invitation);

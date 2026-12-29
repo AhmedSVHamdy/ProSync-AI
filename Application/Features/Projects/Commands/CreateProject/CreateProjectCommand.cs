@@ -12,5 +12,6 @@ namespace Application.Features.Projects.Commands.CreateProject
         public string Name { get; set; } = string.Empty;
         [JsonIgnore]
         public Guid TenantId { get; set; }   // بيتحط من الـ Controller (من الـ JWT)، مش من اليوزر مباشرة
+        public string? RepositoryUrl { get; set; }
     }
 }

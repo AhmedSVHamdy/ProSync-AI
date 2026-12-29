@@ -1,7 +1,8 @@
 export interface Page<T>{items:T[];pageNumber:number;pageSize:number;totalCount:number;totalPages:number;hasPreviousPage:boolean;hasNextPage:boolean}
 export interface User {id:string;name?:string;email?:string;role?:string;specialty?:string;tenantId:string;tenantName?:string;isEmailVerified:boolean}
 export interface AuthTokens {accessToken:string;refreshToken:string;accessTokenExpiresAt:string;userName?:string;email?:string;role?:string}
-export interface Project {id:string;name?:string;status:string;tenantId:string}
+export interface Project {id:string;name?:string;repositoryUrl?:string|null;status:string;tenantId:string}
+export interface ProjectMember {userId:string;fullName:string;role:string;specialization?:string|null}
 export interface Sprint {id:string;title?:string;startDate:string;endDate:string;isClosed:boolean;projectId:string}
 export interface Task {id:string;title?:string;description?:string;status:string;priority:string;pullRequestUrl?:string;lastActivityAt:string;projectId:string;sprintId?:string;assigneeId:string;estimatedHours?:number;dueDate?:string;assigneeName?:string}
 export interface SprintSummary {sprintId:string;totalTasks:number;completedTasks:number;incompleteTasks:number;completionPercentage:number}
@@ -21,12 +22,12 @@ export interface ForgotPasswordRequest {email:string}
 export interface ResetPasswordRequest {email:string;otpCode:string;newPassword:string}
 export interface GoogleLoginRequest {idToken:string}
 export interface AcceptInvitationRequest {token:string;name:string;password:string}
-export interface CreateProjectRequest {name:string}
+export interface CreateProjectRequest {name:string;repositoryUrl?:string|null}
 export interface UpdateProjectRequest {name:string;status:string}
 export interface CreateSprintRequest {title:string;startDate:string;endDate:string;projectId:string}
 export interface CreateTaskRequest {title:string;description:string;priority:string;projectId:string;sprintId?:string|null;assigneeId:string}
 export interface PreviewBreakdownRequest {projectId:string;description:string;teamMemberIds:string[]}
 export interface ConfirmBreakdownRequest {projectId:string;startDate:string;sprints:SprintPlan[]}
-export interface InviteUserRequest {email:string;role:string;specialty?:string}
+export interface InviteUserRequest {email:string;role:string;specialty?:string;repositoryUrl?:string|null;projectId?:string|null}
 export interface UpdateSubscriptionRequest {newPlanTier:string}
 export interface UpdateSettingsRequest {emailNotifications:boolean;notificationsEnabled:boolean}

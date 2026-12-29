@@ -1,15 +1,9 @@
 ﻿using Application.Common.Model;
-using Application.Features.Sprints.Dtos;
 using Application.Features.Tasks.Dto;
 using AutoMapper;
-using Domain.Sprints;
 using Domain.Tasks;
-using Hangfire.Dashboard;
+using Domain.Users;
 using MediatR;
-using Org.BouncyCastle.Asn1.Ocsp;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Application.Features.Tasks.Queries.GetTasks
 {
@@ -29,12 +23,34 @@ namespace Application.Features.Tasks.Queries.GetTasks
             var page = Math.Max(request.Page, 1);
             var pageSize = Math.Clamp(request.PageSize, 1, 100);
 
+            // النداء الأصلي بـ 4 arguments — مفيش أي كسر في الكود القديم
             var (tasks, total) = await _taskItemRepository.GetByProjectIdWithAssigneeAsync(
                 request.ProjectId, page, pageSize, cancellationToken);
 
+            var isOwnerOrAdmin =
+                string.Equals(request.CurrentUserRole, UserRole.Owner.ToString(), StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(request.CurrentUserRole, UserRole.Admin.ToString(), StringComparison.OrdinalIgnoreCase);
+
+            var mappedItems = _mapper.Map<List<TaskItemResponseDto>>(tasks);
+
+            if (!isOwnerOrAdmin)
+            {
+                mappedItems = mappedItems
+                    .Where(t => t.AssigneeId == request.CurrentUserId)
+                    .ToList();
+
+                return new PaginatedList<TaskItemResponseDto>
+                {
+                    Items = mappedItems,
+                    PageNumber = page,
+                    PageSize = pageSize,
+                    TotalCount = mappedItems.Count
+                };
+            }
+
             return new PaginatedList<TaskItemResponseDto>
             {
-                Items = _mapper.Map<List<TaskItemResponseDto>>(tasks),
+                Items = mappedItems,
                 PageNumber = page,
                 PageSize = pageSize,
                 TotalCount = total

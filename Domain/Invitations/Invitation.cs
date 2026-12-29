@@ -15,6 +15,8 @@ namespace Domain.Invitations
         public DateTime ExpiresAt { get; set; }
         public bool IsAccepted { get; set; } = false;
         public DateTime CreatedAt { get; set; }
+        public Guid? ProjectId { get; set; }
+        public string? RepositoryUrl { get; set; }
 
         public Guid InvitedByUserId { get; set; }
         public User InvitedBy { get; set; } = null!;

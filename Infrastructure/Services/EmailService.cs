@@ -34,11 +34,26 @@ namespace Infrastructure.Services
             await SendEmailAsync(toEmail, subject, body);
         }
 
-        public async Task SendInvitationEmailAsync(string toEmail, string invitationLink, string tenantName)
+        public async Task SendInvitationEmailAsync(
+            string toEmail,
+            string invitationLink,
+            string tenantName,
+            string? repositoryUrl = null)
         {
             var safeTenantName = WebUtility.HtmlEncode(
                 string.IsNullOrWhiteSpace(tenantName) ? "فريق العمل" : tenantName);
             var safeLink = WebUtility.HtmlEncode(invitationLink);
+
+            var hasRepo = !string.IsNullOrWhiteSpace(repositoryUrl);
+            var safeRepoUrl = hasRepo ? WebUtility.HtmlEncode(repositoryUrl!.Trim()) : string.Empty;
+
+            var repoSection = hasRepo
+                ? $@"
+    <div style=""margin: 18px 0; padding: 12px 14px; background-color: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; text-align: right;"">
+      <div style=""font-size: 12px; color: #0f3d36; font-weight: 700; margin-bottom: 4px;"">مستودع GitHub الخاص بالشركة/المشروع</div>
+      <a href=""{safeRepoUrl}"" style=""color: #0f766e; font-size: 13px; word-break: break-all; text-decoration: none;"">{safeRepoUrl}</a>
+    </div>"
+                : string.Empty;
 
             var subject = $"دعوة للانضمام إلى {safeTenantName} على ProSync";
 
@@ -46,9 +61,10 @@ namespace Infrastructure.Services
 <div dir=""rtl"" style=""font-family: 'Segoe UI', Tahoma, Arial, sans-serif; background-color: #f4f5f7; padding: 32px 12px; text-align: center;"">
   <div style=""max-width: 480px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; padding: 32px; border: 1px solid #e5e7eb;"">
     <h2 style=""margin: 0 0 12px; color: #0f3d36; font-size: 20px;"">دعوة للانضمام</h2>
-    <p style=""margin: 0 0 24px; color: #4b5563; font-size: 15px; line-height: 1.6;"">
+    <p style=""margin: 0 0 18px; color: #4b5563; font-size: 15px; line-height: 1.6;"">
       تمت دعوتك للانضمام إلى <strong>{safeTenantName}</strong> على ProSync. اضغط على الزر بالأسفل لمتابعة قبول الدعوة.
     </p>
+    {repoSection}
     <a href=""{safeLink}""
        style=""display: inline-block; padding: 14px 28px; background-color: #0f766e; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 15px;"">
       قبول الدعوة

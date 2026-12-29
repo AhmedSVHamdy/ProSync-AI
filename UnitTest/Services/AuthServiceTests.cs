@@ -75,7 +75,9 @@ namespace UnitTest.Services
 
             result.Should().NotBeNull();
             result.Email.Should().Be(dto.Email);
-            result.AccessToken.Should().BeNullOrEmpty();
+            result.RequiresEmailVerification.Should().BeTrue();
+            result.Message.Should().NotBeNullOrEmpty();
+
 
             _userRepositoryMock.Verify(
                  r => r.AddTenantWithOwnerAsync(It.IsAny<Tenant>(), It.IsAny<User>(), It.IsAny<UserSettings>(), It.IsAny<Subscription>()),   // ← ضفنا It.IsAny<UserSettings>()

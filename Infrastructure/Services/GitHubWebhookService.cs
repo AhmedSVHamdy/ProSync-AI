@@ -4,9 +4,7 @@ using Application.Features.Notifications.ServiceContracts;
 using Application.Features.Tasks.Dto;
 using Domain.Notifications;
 using Domain.Tasks;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Domain.Users;
 using System.Text.Json;
 using TaskStatus = Domain.Tasks.TaskStatus;
 
@@ -15,15 +13,18 @@ namespace Infrastructure.Services
     public class GitHubWebhookService : IGitHubWebhookService
     {
         private readonly ITaskItemRepository _taskItemRepository;
+        private readonly IUserRepository _userRepository;
         private readonly ITaskNotifier _taskNotifier;
         private readonly INotificationService _notificationService;
 
         public GitHubWebhookService(
             ITaskItemRepository taskItemRepository,
+            IUserRepository userRepository,
             ITaskNotifier taskNotifier,
             INotificationService notificationService)
         {
             _taskItemRepository = taskItemRepository;
+            _userRepository = userRepository;
             _taskNotifier = taskNotifier;
             _notificationService = notificationService;
         }
@@ -34,12 +35,8 @@ namespace Infrastructure.Services
             var root = doc.RootElement;
 
             var action = root.GetProperty("action").GetString();
-
-            if (action != "closed")
-                return;
-
-            var isMerged = root.GetProperty("pull_request").GetProperty("merged").GetBoolean();
-            var prUrl = root.GetProperty("pull_request").GetProperty("html_url").GetString();
+            var prElement = root.GetProperty("pull_request");
+            var prUrl = prElement.GetProperty("html_url").GetString();
 
             if (string.IsNullOrEmpty(prUrl))
                 return;
@@ -48,16 +45,73 @@ namespace Infrastructure.Services
             if (task is null)
                 return;
 
-            if (isMerged)
+            switch (action)
             {
-                // المسار الموجود بالفعل: قبول
-                await MarkTaskAsCompletedAsync(task);
+                case "opened":
+                    await NotifyManagersAsync(
+                        task,
+                        title: "تم فتح Pull Request جديد",
+                        message: $"تم فتح PR للمهمة '{task.Title}'، والمهمة ما زالت قيد التنفيذ (InProgress).");
+                    break;
+
+                case "synchronize":
+                case "reopened":
+                    task.Status = TaskStatus.Review;
+                    task.LastActivityAt = DateTime.UtcNow;
+                    await _taskItemRepository.UpdateAsync(task);
+
+                    await _taskNotifier.NotifyTaskStatusChangedAsync(task.ProjectId, MapToDto(task));
+
+                    await NotifyManagersAsync(
+                        task,
+                        title: "مهمة جاهزة للمراجعة",
+                        message: $"تم رفع تحديث جديد على PR الخاص بالمهمة '{task.Title}' وتم تحويلها إلى Review.");
+                    break;
+
+                case "closed":
+                    var isMerged = prElement.GetProperty("merged").GetBoolean();
+                    if (isMerged)
+                        await MarkTaskAsCompletedAsync(task);
+                    else
+                        await MoveTaskBackToInProgressAsync(task, "تم إغلاق PR بدون دمج، رجعت المهمة إلى InProgress.");
+                    break;
             }
-            else
+        }
+
+        public async Task HandlePullRequestReviewEventAsync(string rawPayload)
+        {
+            using var doc = JsonDocument.Parse(rawPayload);
+            var root = doc.RootElement;
+
+            var reviewState = root.GetProperty("review").GetProperty("state").GetString();
+            if (reviewState != "changes_requested")
+                return;
+
+            var prUrl = root.GetProperty("pull_request").GetProperty("html_url").GetString();
+            if (string.IsNullOrEmpty(prUrl))
+                return;
+
+            var task = await _taskItemRepository.GetByPullRequestUrlAsync(prUrl);
+            if (task is null)
+                return;
+
+            var reviewComment = root.GetProperty("review").GetProperty("body").GetString() ?? "لا توجد ملاحظات مكتوبة.";
+
+            if (task.Status != TaskStatus.Done)
             {
-                // المسار الجديد: رفض (اتقفل من غير Merge)
-                await RejectTaskAsync(task);
+                task.Status = TaskStatus.InProgress;
+                task.LastActivityAt = DateTime.UtcNow;
+                await _taskItemRepository.UpdateAsync(task);
+                await _taskNotifier.NotifyTaskStatusChangedAsync(task.ProjectId, MapToDto(task));
             }
+
+            await _notificationService.CreateNotificationAsync(
+                userId: task.AssigneeId,
+                tenantId: task.TenantId,
+                type: NotificationType.TaskStatusChanged,
+                title: "طلب تعديلات على الكود",
+                message: $"المراجع طلب تعديلات على مهمتك '{task.Title}' ورجعت إلى InProgress: {reviewComment}",
+                taskItemId: task.Id);
         }
 
         private async Task MarkTaskAsCompletedAsync(TaskItem task)
@@ -66,39 +120,54 @@ namespace Infrastructure.Services
             task.LastActivityAt = DateTime.UtcNow;
             await _taskItemRepository.UpdateAsync(task);
 
-            var dto = MapToDto(task);
-            await _taskNotifier.NotifyTaskStatusChangedAsync(task.ProjectId, dto);
+            await _taskNotifier.NotifyTaskStatusChangedAsync(task.ProjectId, MapToDto(task));
 
             await _notificationService.CreateNotificationAsync(
                 userId: task.AssigneeId,
                 tenantId: task.TenantId,
                 type: NotificationType.PullRequestMerged,
                 title: "تم إغلاق المهمة تلقائياً",
-                message: $"تم دمج Pull Request الخاص بالمهمة '{task.Title}' وتم تحديث حالتها إلى مكتملة.",
+                message: $"تم دمج Pull Request الخاص بالمهمة '{task.Title}' وتم تحديث حالتها إلى Done.",
                 taskItemId: task.Id);
         }
 
-        private async Task RejectTaskAsync(TaskItem task)
+        private async Task MoveTaskBackToInProgressAsync(TaskItem task, string message)
         {
-            // فاكر السؤال بتاعك؟ "ترجع للموظف يقوله فيه تعديلات" — ده بالظبط هنا
-            task.Status = TaskStatus.ToDo;   // ترجع لأول القايمة، مش Review ولا Done
-            task.PullRequestUrl = string.Empty;   // نفضّي اللينك القديم، عشان يحط واحد جديد بعد التعديل
+            task.Status = TaskStatus.InProgress;
             task.LastActivityAt = DateTime.UtcNow;
             await _taskItemRepository.UpdateAsync(task);
 
-            var dto = MapToDto(task);
-            await _taskNotifier.NotifyTaskStatusChangedAsync(task.ProjectId, dto);
+            await _taskNotifier.NotifyTaskStatusChangedAsync(task.ProjectId, MapToDto(task));
 
             await _notificationService.CreateNotificationAsync(
-                userId: task.AssigneeId,   // للموظف نفسه، مش للمدير
+                userId: task.AssigneeId,
                 tenantId: task.TenantId,
                 type: NotificationType.TaskStatusChanged,
                 title: "مطلوب تعديلات على مهمتك",
-                message: $"تم رفض Pull Request الخاص بالمهمة '{task.Title}'. يرجى مراجعة الملاحظات وإعادة الرفع.",
+                message: $"{message} ({task.Title})",
                 taskItemId: task.Id);
         }
 
-        private TaskItemResponseDto MapToDto(TaskItem task)
+        private async Task NotifyManagersAsync(TaskItem task, string title, string message)
+        {
+            var users = await _userRepository.GetAllByTenantIdAsync(task.TenantId);
+            var managers = users.Where(u =>
+                string.Equals(u.Role, UserRole.Owner.ToString(), StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(u.Role, UserRole.Admin.ToString(), StringComparison.OrdinalIgnoreCase));
+
+            foreach (var manager in managers)
+            {
+                await _notificationService.CreateNotificationAsync(
+                    userId: manager.Id,
+                    tenantId: task.TenantId,
+                    type: NotificationType.TaskStatusChanged,
+                    title: title,
+                    message: message,
+                    taskItemId: task.Id);
+            }
+        }
+
+        private static TaskItemResponseDto MapToDto(TaskItem task)
         {
             return new TaskItemResponseDto
             {
@@ -111,38 +180,6 @@ namespace Infrastructure.Services
                 SprintId = task.SprintId,
                 AssigneeId = task.AssigneeId
             };
-        }
-        public async Task HandlePullRequestReviewEventAsync(string rawPayload)
-        {
-            using var doc = JsonDocument.Parse(rawPayload);
-            var root = doc.RootElement;
-
-            var reviewState = root.GetProperty("review").GetProperty("state").GetString();
-            // القيم الممكنة: "approved", "changes_requested", "commented"
-
-            if (reviewState != "changes_requested")
-                return;   // بس لو المراجع طلب تعديلات صراحة
-
-            var prUrl = root.GetProperty("pull_request").GetProperty("html_url").GetString();
-            if (string.IsNullOrEmpty(prUrl))
-                return;
-
-            var task = await _taskItemRepository.GetByPullRequestUrlAsync(prUrl);
-            if (task is null)
-                return;
-
-            var reviewComment = root.GetProperty("review").GetProperty("body").GetString() ?? "لا توجد ملاحظات مكتوبة.";
-
-            await _notificationService.CreateNotificationAsync(
-                userId: task.AssigneeId,
-                tenantId: task.TenantId,
-                type: NotificationType.TaskStatusChanged,
-                title: "طلب تعديلات على الكود",
-                message: $"المراجع طلب تعديلات على مهمتك '{task.Title}': {reviewComment}",
-                taskItemId: task.Id);
-
-            // ملحوظة: هنا التاسك ممكن تفضل في Review (لسه مش مرفوضة رسمياً، بس فيه ملاحظات)
-            // القرار النهائي (رفض كامل أو قبول) بييجي من حدث pull_request نفسه لما الـ PR يتقفل فعلياً
         }
     }
 }

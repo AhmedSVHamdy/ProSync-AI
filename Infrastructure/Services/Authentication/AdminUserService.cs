@@ -2,6 +2,7 @@
 using Application.Features.Authentication.Dtos;
 using AutoMapper;
 using Domain.Users;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -82,5 +83,21 @@ namespace Infrastructure.Services.Authentication
 
             return targetUser;
         }
+        public async Task DeleteUserPermanentlyAsync(Guid adminUserId, Guid targetUserId)
+        {
+            var admin = await _userRepository.GetByIdAsync(adminUserId)
+                ?? throw new InvalidOperationException("المستخدم غير موجود.");
+
+            var targetUser = await GetTargetUserOrThrowAsync(admin.TenantId, targetUserId);
+
+            if (targetUser.Id == admin.Id)
+                throw new InvalidOperationException("لا يمكنك حذف حسابك الخاص.");
+
+            if (targetUser.Role == UserRole.Owner.ToString())
+                throw new InvalidOperationException("لا يمكن حذف حساب مالك الشركة.");
+
+            await _userRepository.DeleteAsync(targetUser);
+        }
+
     }
 }

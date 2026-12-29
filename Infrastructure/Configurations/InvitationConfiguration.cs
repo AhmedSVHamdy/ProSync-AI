@@ -1,4 +1,5 @@
 ﻿using Domain.Invitations;
+using Domain.Projects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System;
@@ -34,6 +35,17 @@ namespace Infrastructure.Configurations
             builder.Property(i => i.ExpiresAt).IsRequired();
             builder.Property(i => i.CreatedAt).IsRequired();
             builder.Property(i => i.IsAccepted).HasDefaultValue(false);
+
+            builder.Property(i => i.ProjectId);
+
+            builder.Property(i => i.RepositoryUrl)
+                .HasMaxLength(500);
+
+            builder.HasOne<Project>() // أو .HasOne(i => i.Project) لو ضفت navigation في Domain.Invitations.Invitation
+                .WithMany()
+                .HasForeignKey(i => i.ProjectId)
+                .OnDelete(DeleteBehavior.NoAction);
+
 
             builder.HasOne(i => i.InvitedBy)
                 .WithMany()

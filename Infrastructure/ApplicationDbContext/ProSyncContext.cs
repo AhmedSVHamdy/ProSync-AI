@@ -72,7 +72,9 @@ namespace Infrastructure.ApplicationDbContext
         public DbSet<Tenant> Tenants { get; set; } = null!;
         public DbSet<TaskItem> TaskItems { get; set; } = null!;
         public DbSet<AuditLog> AuditLogs { get; set; } = null!;
-        
+        public DbSet<ProjectMember> ProjectMembers { get; set; } = null!;
+
+
         partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
     }
     
