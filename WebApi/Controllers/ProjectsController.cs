@@ -64,12 +64,14 @@ namespace WebApi.Controllers
         /// <returns></returns>
         [HttpDelete("{id}")]
         [Authorize(Roles = "Owner,Admin")]
-
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
         public async Task<IActionResult> Delete(Guid id)
         {
             await _mediator.Send(new DeleteProjectCommand { Id = id });
-            return Ok(new { message = "تم أرشفة المشروع بنجاح." });
+            return Ok(new { message = "تم حذف المشروع بنجاح." });
         }
+
         /// <summary>
         /// Get a project by its ID. The project must belong to the current tenant.
         /// </summary>

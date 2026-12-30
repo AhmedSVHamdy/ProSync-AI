@@ -75,5 +75,16 @@ namespace Infrastructure.Repositories
                 .IgnoreQueryFilters()
                 .Where(t => t.Id == taskId)
                 .ExecuteUpdateAsync(s => s.SetProperty(t => t.DueReminderSentAt, sentAtUtc));   // تحديث مباشر من غير تتبع
+
+        public async Task<bool> AnyByAssigneeIdAsync(Guid assigneeId, CancellationToken ct = default)
+        {
+            return await _context.TaskItems
+                .IgnoreQueryFilters()
+                .AnyAsync(t => t.AssigneeId == assigneeId, ct);
+        }
+        public Task<bool> AnyByProjectIdAsync(Guid projectId, CancellationToken ct = default)
+    => _dbSet.IgnoreQueryFilters().AnyAsync(t => t.ProjectId == projectId, ct);
+
+
     }
 }

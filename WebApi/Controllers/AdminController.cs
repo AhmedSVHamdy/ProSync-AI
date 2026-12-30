@@ -85,15 +85,24 @@ namespace WebApi.Controllers
         /// </summary>
         [HttpDelete("{userId:guid}")]
         [ProducesResponseType(typeof(MessageResponseDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(MessageResponseDto), StatusCodes.Status409Conflict)]
         public async Task<IActionResult> DeleteUser(Guid userId)
         {
             var adminUserId = GetCurrentUserId();
             if (userId == adminUserId)
                 return BadRequest(new MessageResponseDto { Message = "لا يمكنك حذف حسابك الحالي." });
 
-            await _adminUserService.DeleteUserPermanentlyAsync(adminUserId, userId);
-            return Ok(new MessageResponseDto { Message = "تم حذف المستخدم نهائياً بنجاح." });
+            try
+            {
+                await _adminUserService.DeleteUserPermanentlyAsync(adminUserId, userId);
+                return Ok(new MessageResponseDto { Message = "تم حذف المستخدم نهائياً بنجاح." });
+            }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("مهام"))
+            {
+                return Conflict(new MessageResponseDto { Message = ex.Message });
+            }
         }
+
 
     }
 }

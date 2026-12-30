@@ -95,7 +95,10 @@ namespace Infrastructure.Services
             if (task is null)
                 return;
 
-            var reviewComment = root.GetProperty("review").GetProperty("body").GetString() ?? "لا توجد ملاحظات مكتوبة.";
+            var reviewElement = root.GetProperty("review");
+            var reviewComment = reviewElement.TryGetProperty("body", out var bodyProp) && bodyProp.ValueKind == JsonValueKind.String
+                ? bodyProp.GetString() ?? "لا توجد ملاحظات مكتوبة."
+                : "لا توجد ملاحظات مكتوبة.";
 
             if (task.Status != TaskStatus.Done)
             {
