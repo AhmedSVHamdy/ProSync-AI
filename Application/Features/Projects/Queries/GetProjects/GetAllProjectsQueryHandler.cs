@@ -33,9 +33,16 @@ namespace Application.Features.Projects.Queries.GetProjects
             var (projects, total) = await _projectRepository.GetPagedByTenantIdAsync(
                 request.TenantId, page, pageSize, cancellationToken, assigneeFilter);
 
+            var isGitHubAppInstalled = await _projectRepository
+                .IsGitHubAppInstalledAsync(request.TenantId, cancellationToken);
+
+            var items = _mapper.Map<List<ProjectResponseDto>>(projects);
+            foreach (var item in items)
+                item.IsGitHubAppInstalled = isGitHubAppInstalled;
+
             return new PaginatedList<ProjectResponseDto>
             {
-                Items = _mapper.Map<List<ProjectResponseDto>>(projects),
+                Items = items,
                 PageNumber = page,
                 PageSize = pageSize,
                 TotalCount = total

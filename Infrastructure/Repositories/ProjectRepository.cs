@@ -112,5 +112,22 @@ namespace Infrastructure.Repositories
             await _context.ProjectMembers.AddAsync(projectMember, ct);
             await _context.SaveChangesAsync(ct);
         }
+        public async Task DeleteByUserIdAsync(Guid userId, CancellationToken ct = default)
+        {
+            await _context.ProjectMembers
+                .IgnoreQueryFilters()
+                .Where(m => m.UserId == userId)
+                .ExecuteDeleteAsync(ct);
+        }
+        public async Task<bool> IsGitHubAppInstalledAsync(Guid tenantId, CancellationToken cancellationToken = default)
+        {
+            return await _context.Tenants
+                .AsNoTracking()
+                .Where(t => t.Id == tenantId)
+                .Select(t => t.GitHubInstallationId.HasValue)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
+
     }
 }

@@ -86,7 +86,6 @@ services:
       Jwt__AccessTokenExpirationMinutes: "15"
       Jwt__RefreshTokenExpirationDays: "7"
       Google__ClientId: ${GOOGLE_CLIENT_ID}
-      GitHub__WebhookSecret: ${GITHUB_WEBHOOK_SECRET}
       Gemini__ApiKey: ${GEMINI_API_KEY}
       Gemini__Model : ${GEMINI_MODEL:-gemini-3.6-flash}
       Gemini__FallbackModel : ${GEMINI_FALLBACK_MODEL:-gemini-2.5-flash}
@@ -102,7 +101,12 @@ services:
       Cors__AllowedOrigins__1: "http://localhost:5173"
       ClientApp__BaseUrl: ${CLIENT_APP_BASE_URL:-http://localhost:5173}
       AppSettings__FrontendUrl: ${CLIENT_APP_BASE_URL:-http://localhost:5173}
-
+      GitHubApp__AppId : ${GITHUB_APP_ID}
+      GitHubApp__ClientId : ${GITHUB_CLIENT_ID}
+      GitHubApp__WebhookSecret: ${GITHUB_WEBHOOK_SECRET}
+      GitHubApp__PrivateKeyPath: /run/secrets/github-app.pem
+    volumes:
+      - ${GITHUB_PEM_PATH}:/run/secrets/github-app.pem:ro
 
      
 

@@ -1,6 +1,8 @@
 ﻿using Application.Features.Admin.ServiceContracts;
 using Application.Features.Authentication.Dtos;
 using AutoMapper;
+using Domain.Projects;
+using Domain.Tasks;
 using Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -13,11 +15,15 @@ namespace Infrastructure.Services.Authentication
     {
         private readonly IUserRepository _userRepository;
         private readonly IMapper _mapper;
+        private readonly ITaskItemRepository _taskItemRepository;
+        private readonly IProjectRepository _projectRepository;
 
-        public AdminUserService(IUserRepository userRepository, IMapper mapper)
+        public AdminUserService(IUserRepository userRepository, IMapper mapper, ITaskItemRepository taskItemRepository, IProjectRepository projectRepository)
         {
             _userRepository = userRepository;
             _mapper = mapper;
+            _taskItemRepository = taskItemRepository;
+            _projectRepository = projectRepository;
         }
 
         public async Task<List<UserProfileResponseDto>> GetAllUsersInTenantAsync(Guid adminUserId)
@@ -95,6 +101,14 @@ namespace Infrastructure.Services.Authentication
 
             if (targetUser.Role == UserRole.Owner.ToString())
                 throw new InvalidOperationException("لا يمكن حذف حساب مالك الشركة.");
+
+            // 1. تحقق من وجود مهام مسندة للمستخدم
+            var hasAssignedTasks = await _taskItemRepository.AnyByAssigneeIdAsync(targetUser.Id);
+            if (hasAssignedTasks)
+                throw new InvalidOperationException("لا يمكن حذف المستخدم لوجود مهام مسندة إليه. يرجى إعادة إسناد المهام أولاً.");
+
+            // 2. فك/حذف عضوياته في المشاريع قبل الحذف النهائي
+            await _projectRepository.DeleteByUserIdAsync(targetUser.Id);
 
             await _userRepository.DeleteAsync(targetUser);
         }

@@ -1,0 +1,11 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 43 43" fill="none">
+  <defs><linearGradient id="brand" x1="0" y1="0" x2="37" y2="37" gradientUnits="userSpaceOnUse"><stop stop-color="#16867b"/><stop offset="1" stop-color="#07534f"/></linearGradient></defs>
+  <rect width="37" height="37" rx="12" fill="url(#brand)"/>
+  <g transform="translate(8.5 8.5) scale(.833333)" stroke="#effff8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/>
+    <path d="M10.4 21.9a10 10 0 0 0 9.941-15.416M13.5 2.1a10 10 0 0 0-9.841 15.416"/>
+  </g>
+  <g transform="translate(26 -3) scale(.458333)" stroke="#ffd293" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" fill="#ffd29366"/><path d="M20 3v4M22 5h-4M4 17v2M5 18H3"/>
+  </g>
+</svg>

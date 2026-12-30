@@ -14,5 +14,6 @@ namespace Application.Features.Projects.Commands.UpdateProject
         public Guid Id { get; set; }
         public string Name { get; set; } = string.Empty;
         public ProjectStatus Status { get; set; }
+        public string? RepositoryUrl { get; set; }
     }
 }
