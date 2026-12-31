@@ -33,15 +33,18 @@ namespace Application.Features.Projects.Commands.CreateProject
 
             await _projectRepository.AddAsync(project);
 
+            var isGitHubAppInstalled = await _projectRepository
+                .IsGitHubAppInstalledAsync(project.TenantId, cancellationToken);
+
             return new ProjectResponseDto
             {
                 Id = project.Id,
                 Name = project.Name,
                 RepositoryUrl = project.RepositoryUrl,
                 Status = project.Status,
-                TenantId = project.TenantId
+                TenantId = project.TenantId,
+                IsGitHubAppInstalled = isGitHubAppInstalled
             };
         }
-
     }
 }

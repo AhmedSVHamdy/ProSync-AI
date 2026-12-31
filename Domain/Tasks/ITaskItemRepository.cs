@@ -20,6 +20,10 @@ namespace Domain.Tasks
 
         // يسجل إن التذكير اتبعت، عشان ما يتكررش
         Task MarkDueReminderSentAsync(Guid taskId, DateTime sentAtUtc);
+        Task<bool> AnyByAssigneeIdAsync(Guid assigneeId, CancellationToken ct = default);
+        Task<bool> AnyByProjectIdAsync(Guid projectId, CancellationToken ct = default);
+
+
 
 
         // يبحث عن مهمة مربوطة صراحةً باسم برانش معين داخل نفس المشروع والشركة (أعلى دقة)

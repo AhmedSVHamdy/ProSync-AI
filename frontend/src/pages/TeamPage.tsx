@@ -59,11 +59,14 @@ export function TeamPage() {
     if (window.confirm(`${t('Permanently delete member')} ${member.name || member.email}? ${t('This cannot be undone.')}`)) deleteUser.mutate(member.id);
   };
   const projectMembersError = projectMemberQueries.find(query => query.error)?.error;
+  const deleteMemberStatus = (deleteUser.error as { response?: { status?: number } } | null)?.response?.status;
+  const deleteMemberHasTaskConflict = deleteMemberStatus === 400 || deleteMemberStatus === 409;
 
   return <>
     <PageHead eyebrow={isManager ? t('PEOPLE & PERMISSIONS') : t('YOUR WORKSPACE')} title={isManager ? t('Team & access') : t('Team')} subtitle={isManager ? t('Choose teammates, manage roles, and send invitations.') : t('Your assigned projects and their shared repositories.')} action={isManager && <button className="button primary" onClick={() => setInviteOpen(true)}><MailPlus size={17} />{t('Invite member')}</button>} />
     {success && <div className="success-box"><Check size={16} />{success}<button className="success-dismiss" onClick={() => setSuccess('')} aria-label={t('Dismiss')}>×</button></div>}
     {(users.error || projects.error || projectMembersError || invite.error || statusAction.error || changeRole.error || deleteUser.error) && <ErrorBox error={users.error || projects.error || projectMembersError || invite.error || statusAction.error || changeRole.error || deleteUser.error} />}
+    {deleteUser.error && deleteMemberHasTaskConflict && <div className="notice-box" role="alert">{t('This member still has assigned tasks. Reassign those tasks before deleting the member, then try again.')}</div>}
     {isManager ? <section className="content-card team-page-card"><div className="section-head"><div><h2>{t('Workspace members')}</h2><p>{workspaceMembers.length} {t('members')}</p></div></div>
       {users.isLoading && <div className="empty-table">{t('Loading team members…')}</div>}
       {workspaceMembers.length ? <div className="team-card-list">{workspaceMembers.map(member => {
@@ -72,7 +75,7 @@ export function TeamPage() {
         const protectedAccount = member.role === 'Owner' || member.id === user?.id;
         return <article className="team-person-card" key={member.id}>
           <span className="team-person-avatar">{member.name?.trim()[0]?.toUpperCase() || member.email?.[0]?.toUpperCase() || <UserRound size={19} />}</span>
-          <div className="team-person-main"><b>{member.name || t('Workspace member')}</b><span>{member.email}</span><small>{member.role || t('Member')} · {member.isEmailVerified ? t('Email verified') : t('Email not verified')}</small></div>
+          <div className="team-person-main"><b>{member.name || t('Workspace member')}</b><span>{member.email}</span><small>{member.role || t('Member')} · {member.specialty || t('Specialty not set')}</small></div>
           <span className={`team-active-state ${currentStatus === true ? 'is-active' : currentStatus === false ? 'is-inactive' : 'is-unknown'}`}>{currentStatus === true ? t('Active') : currentStatus === false ? t('Inactive') : t('Status unavailable')}</span>
           {isManager && <div className="team-card-actions">
             {member.role === 'Owner' ? <span className="role-owner-label">Owner</span> : <label className="compact-field"><span>{t('Role')}</span><select aria-label={`${t('Role')}: ${member.name || member.email}`} value={member.role || 'Member'} disabled={changeRole.isPending} onChange={e => changeRole.mutate({ id: member.id, nextRole: e.target.value })}><option value="Member">{t('Member')}</option><option value="Admin">Admin</option></select></label>}

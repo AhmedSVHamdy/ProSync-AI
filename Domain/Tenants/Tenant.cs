@@ -10,6 +10,8 @@ namespace Domain.Tenants
         public string Name { get; set; } = string.Empty;
 
         public string PlanType { get; set; } = string.Empty;
+        public long? GitHubInstallationId { get; set; }
+
 
     }
 }

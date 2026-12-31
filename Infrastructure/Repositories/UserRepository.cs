@@ -88,17 +88,14 @@ namespace Infrastructure.Repositories
         public override async Task DeleteAsync(User user)
         {
             var hasAssignedTasks = await _context.TaskItems
-    .AnyAsync(t => t.AssigneeId == user.Id);
+                .IgnoreQueryFilters()
+                .AnyAsync(t => t.AssigneeId == user.Id);
 
-            var hasProjectMemberships = await _context.ProjectMembers
-                .AnyAsync(pm => pm.UserId == user.Id);
-
-            if (hasAssignedTasks || hasProjectMemberships)
+            if (hasAssignedTasks)
             {
                 throw new InvalidOperationException(
-                    "لا يمكن حذف هذا المستخدم لارتباطه بمهام أو عضوية في مشاريع حالية. قم بإزالته من المشاريع والمهام أولاً.");
+                    "لا يمكن حذف هذا المستخدم لوجود مهام مسندة إليه. يرجى إعادة إسناد المهام أولاً.");
             }
-
 
             var strategy = _context.Database.CreateExecutionStrategy();
 
@@ -108,10 +105,17 @@ namespace Infrastructure.Repositories
                 try
                 {
                     await _context.Database.ExecuteSqlInterpolatedAsync(
+                        $"DELETE FROM [dbo].[ProjectMembers] WHERE [UserId] = {user.Id}");
+
+                    await _context.Database.ExecuteSqlInterpolatedAsync(
                         $"DELETE FROM [dbo].[RefreshTokens] WHERE [UserId] = {user.Id}");
 
                     await _context.Database.ExecuteSqlInterpolatedAsync(
                         $"DELETE FROM [dbo].[UserSettings] WHERE [UserId] = {user.Id}");
+
+                    // لو Notifications عاملة FK NoAction على User:
+                    await _context.Database.ExecuteSqlInterpolatedAsync(
+                        $"DELETE FROM [dbo].[Notifications] WHERE [UserId] = {user.Id}");
 
                     _dbSet.Remove(user);
                     await _context.SaveChangesAsync();
@@ -125,6 +129,7 @@ namespace Infrastructure.Repositories
                 }
             });
         }
+
 
 
     }

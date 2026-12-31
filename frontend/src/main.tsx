@@ -15,6 +15,7 @@ import { KanbanPage } from './pages/KanbanPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { AiPlanningPage } from './pages/AiPlanningPage';
 import { TeamPage } from './pages/TeamPage';
+import { GitHubCallbackPage } from './pages/GitHubCallbackPage';
 import './styles.css';
 import './polish.css';
 
@@ -38,6 +39,7 @@ function App() {
     <Route element={<Guard><Layout /></Guard>}>
       <Route index element={<DashboardPage />} /><Route path="/projects" element={<ProjectsPage />} />
       <Route path="/tasks" element={<TasksPage />} /><Route path="/board" element={<KanbanPage />} />
+      <Route path="/integrations/github/callback" element={<GitHubCallbackPage />} />
       <Route path="/ai-planning" element={<ManagerOnly><AiPlanningPage /></ManagerOnly>} /><Route path="/notifications" element={<NotificationsPage />} />
       <Route path="/team" element={<TeamPage />} /><Route path="/settings" element={<SettingsPage />} />
     </Route>

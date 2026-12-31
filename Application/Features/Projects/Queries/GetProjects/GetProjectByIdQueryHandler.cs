@@ -35,7 +35,11 @@ namespace Application.Features.Projects.Queries.GetProjects
                     throw new UnauthorizedAccessException("ليس لديك صلاحية الوصول إلى هذا المشروع.");
             }
 
-            return _mapper.Map<ProjectResponseDto>(project);
+            var dto = _mapper.Map<ProjectResponseDto>(project);
+            dto.IsGitHubAppInstalled = await _projectRepository
+                .IsGitHubAppInstalledAsync(project.TenantId, cancellationToken);
+
+            return dto;
         }
     }
 }

@@ -1,6 +1,5 @@
 ﻿using Application.Features.GitHub.ServiceContracts;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -19,10 +18,7 @@ namespace WebApi.Controllers
             _webhookService = webhookService;
             _configuration = configuration;
         }
-        /// <summary>
-        /// Handles incoming GitHub webhook events, verifies the signature, and processes pull request and pull request review events.
-        /// </summary>
-        /// <returns></returns>
+
         [HttpPost]
         public async Task<IActionResult> HandleWebhook()
         {
@@ -32,11 +28,16 @@ namespace WebApi.Controllers
             Request.Body.Position = 0;
 
             var signatureHeader = Request.Headers["X-Hub-Signature-256"].ToString();
-            if (string.IsNullOrEmpty(signatureHeader))
+            if (string.IsNullOrWhiteSpace(signatureHeader))
                 return Unauthorized(new { message = "التوقيع مفقود." });
 
-            var secret = _configuration["GitHub:WebhookSecret"]!;
-            if (!VerifySignature(rawBody, signatureHeader, secret))   // ← لازم تكون شايفها من هنا
+            var secret = _configuration["GitHubApp:WebhookSecret"]
+                         ?? _configuration["GitHub:WebhookSecret"];
+
+            if (string.IsNullOrWhiteSpace(secret))
+                return StatusCode(StatusCodes.Status500InternalServerError, new { message = "إعداد WebhookSecret غير مضبوط." });
+
+            if (!VerifySignature(rawBody, signatureHeader, secret))
                 return Unauthorized(new { message = "التوقيع غير صالح." });
 
             var eventType = Request.Headers["X-GitHub-Event"].ToString();
@@ -49,27 +50,35 @@ namespace WebApi.Controllers
                 case "pull_request_review":
                     await _webhookService.HandlePullRequestReviewEventAsync(rawBody);
                     break;
+                case "push":
+                    // اربطها بميثود الـ push في IGitHubWebhookService لو موجودة
+                    break;
             }
 
             return Ok();
         }
 
-        // ⚠️ تأكد إن الـ Method دي لسه هنا، جوه نفس الكلاس، مش اتشالت بالغلط
-        private bool VerifySignature(string payload, string signatureHeader, string secret)
+        private static bool VerifySignature(string payload, string signatureHeader, string secret)
         {
-            var expectedPrefix = "sha256=";
-            if (!signatureHeader.StartsWith(expectedPrefix))
+            const string expectedPrefix = "sha256=";
+            if (!signatureHeader.StartsWith(expectedPrefix, StringComparison.OrdinalIgnoreCase))
                 return false;
 
-            var receivedSignature = signatureHeader[expectedPrefix.Length..];
+            var receivedHex = signatureHeader[expectedPrefix.Length..].Trim();
+            byte[] receivedBytes;
+            try
+            {
+                receivedBytes = Convert.FromHexString(receivedHex);
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
 
             using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
-            var computedHash = hmac.ComputeHash(Encoding.UTF8.GetBytes(payload));
-            var computedSignature = Convert.ToHexString(computedHash).ToLower();
+            var computedBytes = hmac.ComputeHash(Encoding.UTF8.GetBytes(payload));
 
-            return CryptographicOperations.FixedTimeEquals(
-                Encoding.UTF8.GetBytes(computedSignature),
-                Encoding.UTF8.GetBytes(receivedSignature));
+            return CryptographicOperations.FixedTimeEquals(computedBytes, receivedBytes);
         }
     }
 }

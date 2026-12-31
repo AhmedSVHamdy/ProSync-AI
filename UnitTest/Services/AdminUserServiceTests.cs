@@ -1,5 +1,7 @@
 ﻿using Application.Features.Authentication.Dtos;
 using AutoMapper;
+using Domain.Projects;
+using Domain.Tasks;
 using Domain.Users;
 using FluentAssertions;
 using Infrastructure.Services.Authentication;
@@ -12,14 +14,22 @@ namespace UnitTest.Services
     {
         private readonly Mock<IUserRepository> _userRepositoryMock;
         private readonly Mock<IMapper> _mapperMock;
+        private readonly Mock<ITaskItemRepository> _taskItemRepositoryMock;
+        private readonly Mock<IProjectRepository> _projectRepositoryMock;
         private readonly AdminUserService _adminUserService;
 
         public AdminUserServiceTests()
         {
             _userRepositoryMock = new Mock<IUserRepository>();
             _mapperMock = new Mock<IMapper>();
+            _taskItemRepositoryMock = new Mock<ITaskItemRepository>();
+            _projectRepositoryMock = new Mock<IProjectRepository>();
 
-            _adminUserService = new AdminUserService(_userRepositoryMock.Object, _mapperMock.Object);
+            _adminUserService = new AdminUserService(
+                _userRepositoryMock.Object,
+                _mapperMock.Object,
+                _taskItemRepositoryMock.Object,
+                _projectRepositoryMock.Object);
         }
 
         [Fact]

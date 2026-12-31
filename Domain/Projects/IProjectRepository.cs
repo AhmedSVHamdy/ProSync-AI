@@ -17,6 +17,9 @@ namespace Domain.Projects
         Task<List<User>> GetProjectMembersAsync(Guid projectId, CancellationToken ct = default);
 
         Task AddMemberAsync(Guid projectId, Guid userId, Guid tenantId, CancellationToken ct = default);
+        Task DeleteByUserIdAsync(Guid userId, CancellationToken ct = default);
+        Task<bool> IsGitHubAppInstalledAsync(Guid tenantId, CancellationToken cancellationToken = default);
+
 
     }
 }
