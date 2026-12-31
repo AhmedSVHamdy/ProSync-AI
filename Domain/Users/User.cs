@@ -14,6 +14,7 @@ namespace Domain.Users
         public string PasswordHash { get; set; } = string.Empty;
         public string Role { get; set; } = string.Empty;
         public string? Specialty { get; set; }
+        public string? GitHubUsername { get; set; } // <-- جديد: لربط حساب GitHub بالـ User
         public bool IsActive { get; set; } = true;
         public bool IsEmailVerified { get; set; } = false;
         public string? OtpCodeHash { get; set; }
