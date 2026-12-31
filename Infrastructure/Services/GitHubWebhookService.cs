@@ -3,6 +3,7 @@ using Application.Features.GitHub.ServiceContracts;
 using Application.Features.Notifications.ServiceContracts;
 using Application.Features.Tasks.Dto;
 using Domain.Notifications;
+using Domain.Projects;
 using Domain.Tasks;
 using Domain.Users;
 using System.Text.Json;
@@ -17,16 +18,20 @@ namespace Infrastructure.Services
         private readonly ITaskNotifier _taskNotifier;
         private readonly INotificationService _notificationService;
 
+        private readonly IProjectRepository _projectRepository;
+
         public GitHubWebhookService(
             ITaskItemRepository taskItemRepository,
             IUserRepository userRepository,
             ITaskNotifier taskNotifier,
-            INotificationService notificationService)
+            INotificationService notificationService,
+            IProjectRepository projectRepository)
         {
             _taskItemRepository = taskItemRepository;
             _userRepository = userRepository;
             _taskNotifier = taskNotifier;
             _notificationService = notificationService;
+            _projectRepository = projectRepository;
         }
 
         public async Task HandlePullRequestEventAsync(string rawPayload)
@@ -181,5 +186,158 @@ namespace Infrastructure.Services
                 AssigneeId = task.AssigneeId
             };
         }
+        // يعالج حدث push القادم من GitHub ويطبق استراتيجية المطابقة ذات المستويات التلاتة
+        public async Task HandlePushEventAsync(string rawPayload)
+        {
+            // 1. تحليل JSON الـ payload القادم من GitHub
+            using var doc = JsonDocument.Parse(rawPayload);
+            var root = doc.RootElement;
+
+            // استخراج اسم البرانش من "refs/heads/feat/ps-12-login" -> "feat/ps-12-login"
+            var refValue = root.TryGetProperty("ref", out var refProp) ? refProp.GetString() : null;
+            if (string.IsNullOrWhiteSpace(refValue) || !refValue.StartsWith("refs/heads/"))
+                return; // نتجاهل أحداث الـ tags أو أي ref مش برانش
+
+            var branchName = refValue["refs/heads/".Length..].Trim();
+
+            // استخراج رابط الريبو لمطابقته مع المشروع في قاعدة البيانات
+            var repoUrl = root.TryGetProperty("repository", out var repoProp) &&
+                          repoProp.TryGetProperty("html_url", out var urlProp)
+                ? urlProp.GetString()?.Trim()
+                : null;
+
+            if (string.IsNullOrWhiteSpace(repoUrl))
+                return;
+
+            // استخراج اسم مرسل الـ push (للتوثيق والإشعارات فقط، وليس لتعديل المهام عشوائياً)
+            var senderLogin = root.TryGetProperty("sender", out var senderProp) &&
+                              senderProp.TryGetProperty("login", out var loginProp)
+                ? loginProp.GetString()?.Trim()
+                : "unknown";
+
+            // تجميع رسائل الـ commits للبحث فيها عن TaskKey (مثل PS-12)
+            var commitMessages = new List<string>();
+            if (root.TryGetProperty("commits", out var commitsProp) && commitsProp.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var commit in commitsProp.EnumerateArray())
+                {
+                    if (commit.TryGetProperty("message", out var msgProp) && msgProp.ValueKind == JsonValueKind.String)
+                    {
+                        var msg = msgProp.GetString();
+                        if (!string.IsNullOrWhiteSpace(msg))
+                            commitMessages.Add(msg);
+                    }
+                }
+            }
+
+            // 2. إيجاد المشروع المرتبط بالـ RepositoryUrl (وتحديد TenantId الخاص به)
+            // ملاحظة: لو كان عندك IProjectRepository أضفه في الـ constructor ومرره هنا
+            var project = await _projectRepository.GetByRepositoryUrlAsync(repoUrl);
+            if (project is null)
+                return; // الريبو غير مربوط بأي مشروع في ProSync
+
+            // ---------------------------------------------------------
+            // المستوى الأول (أعلى دقة): مطابقة صريحة بـ GitHubBranchName
+            // ---------------------------------------------------------
+            var matchedTask = await _taskItemRepository.GetByProjectAndBranchNameAsync(
+                project.TenantId,
+                project.Id,
+                branchName);
+
+            // ---------------------------------------------------------
+            // المستوى الثاني (دقة عالية): البحث عن TaskKey في البرانش أو الكوميتات
+            // بشرط تطابق مهمة واحدة فقط داخل نفس المشروع (لتجنب اللبس)
+            // ---------------------------------------------------------
+            if (matchedTask is null)
+            {
+                var candidateKeys = ExtractTaskKeys(branchName, commitMessages);
+                if (candidateKeys.Count > 0)
+                {
+                    var projectTasks = await _taskItemRepository.GetByProjectWithTaskKeysAsync(
+                        project.TenantId,
+                        project.Id);
+
+                    var keyMatches = projectTasks
+                        .Where(t => !string.IsNullOrWhiteSpace(t.TaskKey) &&
+                                    candidateKeys.Contains(t.TaskKey.Trim().ToUpperInvariant()))
+                        .ToList();
+
+                    // لا نعتمد المطابقة إلا لو كانت مهمة واحدة بالضبط
+                    if (keyMatches.Count == 1)
+                        matchedTask = keyMatches[0];
+                }
+            }
+
+            // ---------------------------------------------------------
+            // المستوى الثالث (حماية ضد العشوائية): لا يوجد ربط واضح
+            // لا نغيّر حالة أي مهمة ولا نلمس أي سبرنت؛ نكتفي بإشعار للمديرين
+            // ---------------------------------------------------------
+            if (matchedTask is null)
+            {
+                // نبحث عن يوزر يطابق GitHubUsername لو أردنا ذكر اسمه في الرسالة
+                var users = await _userRepository.GetAllByTenantIdAsync(project.TenantId);
+                var matchedUser = users.FirstOrDefault(u =>
+                    !string.IsNullOrWhiteSpace(u.GitHubUsername) &&
+                    string.Equals(u.GitHubUsername.Trim(), senderLogin, StringComparison.OrdinalIgnoreCase));
+
+                var actorLabel = matchedUser is not null ? $"{matchedUser.Name} (@{senderLogin})" : $"@{senderLogin}";
+
+                // إرسال إشعار معلوماتي فقط للمديرين بوجود push غير مربوط بمهمة
+                var managers = users.Where(u =>
+                    string.Equals(u.Role, UserRole.Owner.ToString(), StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(u.Role, UserRole.Admin.ToString(), StringComparison.OrdinalIgnoreCase));
+
+                foreach (var manager in managers)
+                {
+                    await _notificationService.CreateNotificationAsync(
+                        userId: manager.Id,
+                        tenantId: project.TenantId,
+                        type: NotificationType.TaskStatusChanged,
+                        title: "Push غير مربوط بمهمة",
+                        message: $"قام {actorLabel} برفع كود على البرانش '{branchName}' في المشروع '{project.Name}' بدون ربطه بمهمة (لم يتم تعديل أي مهمة).",
+                        taskItemId: null);
+                }
+
+                return;
+            }
+
+            // 3. حماية إضافية: لو المهمة منتهية بالفعل (Done) لا نرجعها للخلف من push عادي
+            if (matchedTask.Status == TaskStatus.Done)
+                return;
+
+            // 4. تحديث المهمة المطابقة فقط إلى Review وإبلاغ الواجهة والمديرين
+            matchedTask.Status = TaskStatus.Review;
+            matchedTask.LastActivityAt = DateTime.UtcNow;
+            await _taskItemRepository.UpdateAsync(matchedTask);
+
+            await _taskNotifier.NotifyTaskStatusChangedAsync(matchedTask.ProjectId, MapToDto(matchedTask));
+
+            await NotifyManagersAsync(
+                matchedTask,
+                title: "مهمة جاهزة للمراجعة (Push)",
+                message: $"تم رفع كود بواسطة @{senderLogin} على البرانش '{branchName}' وتم تحويل المهمة '{matchedTask.Title}' إلى Review.");
+        }
+
+        // يستخرج أكواد المهام المحتملة (مثل PS-12 أو PROJ-104) من اسم البرانش ورسائل الـ commits
+        private static HashSet<string> ExtractTaskKeys(string branchName, IEnumerable<string> commitMessages)
+        {
+            var results = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var pattern = new System.Text.RegularExpressions.Regex(@"\b[A-Z]{2,10}-\d+\b",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+            // فحص اسم البرانش أولاً
+            foreach (System.Text.RegularExpressions.Match match in pattern.Matches(branchName))
+                results.Add(match.Value.ToUpperInvariant());
+
+            // فحص رسائل الـ commits
+            foreach (var message in commitMessages)
+            {
+                foreach (System.Text.RegularExpressions.Match match in pattern.Matches(message))
+                    results.Add(match.Value.ToUpperInvariant());
+            }
+
+            return results;
+        }
+
     }
 }

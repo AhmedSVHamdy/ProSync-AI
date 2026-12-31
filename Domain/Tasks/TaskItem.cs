@@ -13,8 +13,10 @@ namespace Domain.Tasks
     {
         public string Title { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
-        public TaskStatus Status { get; set; } 
+        public TaskStatus Status { get; set; }
         public string PullRequestUrl { get; set; } = string.Empty;
+        public string? TaskKey { get; set; }          // <-- جديد: مثال PS-12
+        public string? GitHubBranchName { get; set; } // <-- جديد: مثال feat/ps-12-auth
         public TaskPriority Priority { get; set; }
         public DateTime LastActivityAt { get; set; }
         public DateTime CreatedAt { get; set; }
@@ -25,7 +27,7 @@ namespace Domain.Tasks
         public Guid ProjectId { get; set; }
         public Project Project { get; set; } = null!;
 
-        public Guid? SprintId { get; set; }       
+        public Guid? SprintId { get; set; }
         public Sprint? Sprint { get; set; }
 
         public Guid AssigneeId { get; set; }

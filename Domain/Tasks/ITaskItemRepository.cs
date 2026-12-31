@@ -9,7 +9,6 @@ namespace Domain.Tasks
     public interface ITaskItemRepository : IGenericRepository<TaskItem>
     {
         Task<TaskItem?> GetByIdWithAssigneeAsync(Guid id);
-       // Task<List<TaskItem>> GetByProjectIdWithAssigneeAsync(Guid projectId);
         Task<List<TaskItem>> GetBySprintIdAsync(Guid sprintId);   // اللي كانت Placeholder في CloseSprintCommandHandler
         Task<List<TaskItem>> GetOverdueCriticalTasksAsync(int hoursThreshold);
         Task<TaskItem?> GetByPullRequestUrlAsync(string pullRequestUrl);
@@ -21,5 +20,12 @@ namespace Domain.Tasks
 
         // يسجل إن التذكير اتبعت، عشان ما يتكررش
         Task MarkDueReminderSentAsync(Guid taskId, DateTime sentAtUtc);
+
+
+        // يبحث عن مهمة مربوطة صراحةً باسم برانش معين داخل نفس المشروع والشركة (أعلى دقة)
+        Task<TaskItem?> GetByProjectAndBranchNameAsync(Guid tenantId, Guid projectId, string branchName);
+
+        // يجلب مهام المشروع اللي ليها TaskKey معرّف (عشان نطابق كود المهمة من البرانش أو الكوميتات)
+        Task<List<TaskItem>> GetByProjectWithTaskKeysAsync(Guid tenantId, Guid projectId);
     }
 }
